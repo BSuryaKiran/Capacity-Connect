@@ -8,7 +8,14 @@ import './CourseProgressCard.css';
  * CourseProgressCard — Card displaying ongoing course progress for "Continue Learning".
  */
 function CourseProgressCard({ course }) {
-  const { title, category, description, progress, completedLessons, totalLessons, duration, level } = course;
+  const title = course.title;
+  const category = course.category || 'Professional Development';
+  const description = course.description || 'Curriculum module developed by institutional trainers.';
+  const progress = course.progress !== undefined ? course.progress : 0;
+  const completedLessons = course.completedLessons || 0;
+  const totalLessons = course.totalLessons || course.modulesCount || 4;
+  const duration = course.duration || '10 hours';
+  const level = course.level || (course.isTrainerAdded ? 'Trainer Course' : 'Intermediate');
 
   return (
     <div className="course-card">

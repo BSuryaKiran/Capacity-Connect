@@ -7,7 +7,13 @@ import './TrainingCard.css';
  * TrainingCard — Displays an upcoming training program item.
  */
 function TrainingCard({ training }) {
-  const { title, date, time, duration, trainer, location, status } = training;
+  const title = training.title;
+  const date = training.date;
+  const time = training.time || '10:00 AM';
+  const duration = training.duration || '2 hrs';
+  const trainer = training.trainer || training.trainerName || 'Assigned Trainer';
+  const location = training.location || training.mode || 'Online';
+  const status = training.status || 'Confirmed';
 
   return (
     <div className="training-item">

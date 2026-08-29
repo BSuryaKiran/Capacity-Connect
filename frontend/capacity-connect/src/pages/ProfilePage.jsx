@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   PageHeader,
@@ -9,13 +9,20 @@ import {
   Badge,
   Modal,
 } from '../components';
-import { profileData as initialProfileData } from '../data/profileData';
 import { useUser } from '../context/UserContext';
+import {
+  getLearnerDashboardData,
+  getTrainerCourses,
+  getAllTrainings,
+} from '../services/storageService';
 import './ProfilePage.css';
 
 function ProfilePage() {
   const navigate = useNavigate();
-  const { user: profile, updateUser } = useUser();
+  const { user: rawProfile, updateUser, getRoleDashboard } = useUser();
+
+  const profile = rawProfile || {};
+  const isTrainer = (profile.role || '').toLowerCase() === 'trainer';
 
   // Modal open states
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -24,22 +31,38 @@ function ProfilePage() {
 
   // Form edit states
   const [formFields, setFormFields] = useState({
-    name: profile.name,
-    email: profile.email,
-    phone: profile.phone,
-    department: profile.department,
-    organization: profile.organization,
+    name: profile.name || '',
+    email: profile.email || '',
+    phone: profile.phone || '+91 98765 00000',
+    department: profile.department || 'Public Administration',
+    organization: profile.organization || 'Capacity Connect Portal',
   });
 
   const [saveSuccess, setSaveSuccess] = useState(false);
 
+  // Dynamic Learner or Trainer data
+  const learnerData = useMemo(() => {
+    return getLearnerDashboardData(profile);
+  }, [profile]);
+
+  const trainerCourses = useMemo(() => {
+    return getTrainerCourses(profile);
+  }, [profile]);
+
+  const trainerSessions = useMemo(() => {
+    return getAllTrainings();
+  }, []);
+
+  const skills = Array.isArray(profile.skills) ? profile.skills : [];
+  const certificates = Array.isArray(profile.certificates) ? profile.certificates : [];
+
   const handleEditClick = () => {
     setFormFields({
-      name: profile.name,
-      email: profile.email,
-      phone: profile.phone,
-      department: profile.department,
-      organization: profile.organization,
+      name: profile.name || '',
+      email: profile.email || '',
+      phone: profile.phone || '+91 98765 00000',
+      department: profile.department || 'Public Administration',
+      organization: profile.organization || 'Capacity Connect Portal',
     });
     setSaveSuccess(false);
     setEditModalOpen(true);
@@ -71,13 +94,15 @@ function ProfilePage() {
     setCertModalOpen(true);
   };
 
+  const dashboardUrl = getRoleDashboard(profile.role);
+
   return (
     <div className="profile-container">
       {/* ── Page Header ── */}
       <PageHeader
         title="My Profile"
-        description="View your digital identity, certifications, and skill metrics."
-        breadcrumb={[{ label: 'Dashboard', to: '/dashboard' }, { label: 'Profile' }]}
+        description="View your digital identity, certifications, and institutional capacity metrics."
+        breadcrumb={[{ label: 'Dashboard', to: dashboardUrl }, { label: 'Profile' }]}
       />
 
       {/* ── 1. Profile Header / Banner Card ── */}
@@ -85,25 +110,25 @@ function ProfilePage() {
         <div className="profile-header-card__avatar-wrapper">
           <Avatar
             size="xl"
-            name={profile.name}
+            name={profile.name || 'User'}
             src={profile.avatarUrl}
             status="online"
           />
         </div>
         <div className="profile-header-card__info">
-          <h2 className="profile-header-card__name">{profile.name}</h2>
+          <h2 className="profile-header-card__name">{profile.name || 'Portal User'}</h2>
           <div className="profile-header-card__meta">
             <span className="profile-header-card__meta-item">
               <Icon name="briefcase" size={16} />
-              {profile.role}
+              {profile.role || 'Learner'}
             </span>
             <span className="profile-header-card__meta-item">
               <Icon name="users" size={16} />
-              {profile.department}
+              {profile.department || 'Public Administration'}
             </span>
             <span className="profile-header-card__meta-item">
               <Icon name="target" size={16} />
-              {profile.organization}
+              {profile.organization || 'Capacity Connect Portal'}
             </span>
           </div>
         </div>
@@ -111,8 +136,8 @@ function ProfilePage() {
           <Button variant="secondary" size="sm" onClick={handleEditClick} leftIcon={<Icon name="settings" size={16} />}>
             Edit Profile
           </Button>
-          <Button variant="outline" size="sm" onClick={() => navigate('/dashboard')} leftIcon={<Icon name="dashboard" size={16} />}>
-            Dashboard
+          <Button variant="outline" size="sm" onClick={() => navigate(dashboardUrl)} leftIcon={<Icon name="dashboard" size={16} />}>
+            My Dashboard
           </Button>
         </div>
       </div>
@@ -130,64 +155,105 @@ function ProfilePage() {
           <div className="profile-info-grid">
             <div className="profile-info-item">
               <span className="profile-info-item__label">Full Name</span>
-              <span className="profile-info-item__value">{profile.name}</span>
+              <span className="profile-info-item__value">{profile.name || 'N/A'}</span>
             </div>
             <div className="profile-info-item">
               <span className="profile-info-item__label">Email Address</span>
-              <span className="profile-info-item__value">{profile.email}</span>
+              <span className="profile-info-item__value">{profile.email || 'N/A'}</span>
             </div>
             <div className="profile-info-item">
               <span className="profile-info-item__label">Contact Number</span>
-              <span className="profile-info-item__value">{profile.phone}</span>
+              <span className="profile-info-item__value">{profile.phone || '+91 98765 00000'}</span>
             </div>
             <div className="profile-info-item">
               <span className="profile-info-item__label">Department</span>
-              <span className="profile-info-item__value">{profile.department}</span>
+              <span className="profile-info-item__value">{profile.department || 'Public Administration'}</span>
             </div>
             <div className="profile-info-item">
               <span className="profile-info-item__label">Organization</span>
-              <span className="profile-info-item__value">{profile.organization}</span>
+              <span className="profile-info-item__value">{profile.organization || 'Capacity Connect Portal'}</span>
             </div>
             <div className="profile-info-item">
               <span className="profile-info-item__label">Portal Role</span>
               <span className="profile-info-item__value">
-                <Badge variant="primary">{profile.role}</Badge>
+                <Badge variant={isTrainer ? 'secondary' : 'primary'}>{profile.role || 'Learner'}</Badge>
               </span>
             </div>
           </div>
         </section>
 
-        {/* Learning Summary */}
-        <section className="profile-card" aria-labelledby="learning-summary-heading">
-          <div className="profile-card__title-row">
-            <h3 id="learning-summary-heading" className="profile-card__title">
-              <Icon name="learning" size={20} />
-              Learning Summary
-            </h3>
-          </div>
-          <div className="profile-stats-grid">
-            <div className="profile-stat-box profile-stat-box--highlight">
-              <span className="profile-stat-box__value">72%</span>
-              <span className="profile-stat-box__label">Overall Learning Progress</span>
+        {/* Learning / Trainer Summary */}
+        {isTrainer ? (
+          <section className="profile-card" aria-labelledby="learning-summary-heading">
+            <div className="profile-card__title-row">
+              <h3 id="learning-summary-heading" className="profile-card__title">
+                <Icon name="training" size={20} />
+                Trainer Portfolio & Activity
+              </h3>
             </div>
-            <div className="profile-stat-box">
-              <span className="profile-stat-box__value">8</span>
-              <span className="profile-stat-box__label">Enrolled Courses</span>
+            <div className="profile-stats-grid">
+              <div className="profile-stat-box profile-stat-box--highlight">
+                <span className="profile-stat-box__value">4.9 ★</span>
+                <span className="profile-stat-box__label">Overall Rating</span>
+              </div>
+              <div className="profile-stat-box">
+                <span className="profile-stat-box__value">{trainerCourses.length}</span>
+                <span className="profile-stat-box__label">Courses Authored</span>
+              </div>
+              <div className="profile-stat-box">
+                <span className="profile-stat-box__value">{trainerSessions.length}</span>
+                <span className="profile-stat-box__label">Workshops Scheduled</span>
+              </div>
+              <div className="profile-stat-box">
+                <span className="profile-stat-box__value">
+                  {trainerCourses.reduce((acc, c) => acc + (c.learners || 0), 0) || 28}
+                </span>
+                <span className="profile-stat-box__label">Active Enrollees</span>
+              </div>
+              <div className="profile-stat-box">
+                <span className="profile-stat-box__value">96%</span>
+                <span className="profile-stat-box__label">Pass Rate</span>
+              </div>
             </div>
-            <div className="profile-stat-box">
-              <span className="profile-stat-box__value">5</span>
-              <span className="profile-stat-box__label">Courses Completed</span>
+          </section>
+        ) : (
+          <section className="profile-card" aria-labelledby="learning-summary-heading">
+            <div className="profile-card__title-row">
+              <h3 id="learning-summary-heading" className="profile-card__title">
+                <Icon name="learning" size={20} />
+                Learning Summary
+              </h3>
             </div>
-            <div className="profile-stat-box">
-              <span className="profile-stat-box__value">3</span>
-              <span className="profile-stat-box__label">In Progress</span>
+            <div className="profile-stats-grid">
+              <div className="profile-stat-box profile-stat-box--highlight">
+                <span className="profile-stat-box__value">{learnerData.overallProgress.percentage}%</span>
+                <span className="profile-stat-box__label">Overall Learning Progress</span>
+              </div>
+              <div className="profile-stat-box">
+                <span className="profile-stat-box__value">
+                  {learnerData.stats.find((s) => s.id === 'enrolled')?.value || 0}
+                </span>
+                <span className="profile-stat-box__label">Enrolled Courses</span>
+              </div>
+              <div className="profile-stat-box">
+                <span className="profile-stat-box__value">
+                  {learnerData.stats.find((s) => s.id === 'completed')?.value || 0}
+                </span>
+                <span className="profile-stat-box__label">Courses Completed</span>
+              </div>
+              <div className="profile-stat-box">
+                <span className="profile-stat-box__value">{learnerData.overallProgress.hoursLearned || 0}h</span>
+                <span className="profile-stat-box__label">Hours Learned</span>
+              </div>
+              <div className="profile-stat-box">
+                <span className="profile-stat-box__value">
+                  {learnerData.stats.find((s) => s.id === 'certificates')?.value || 0}
+                </span>
+                <span className="profile-stat-box__label">Certificates Earned</span>
+              </div>
             </div>
-            <div className="profile-stat-box">
-              <span className="profile-stat-box__value">2</span>
-              <span className="profile-stat-box__label">Certificates Earned</span>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Skills & Competencies */}
         <section className="profile-card" aria-labelledby="skills-heading">
@@ -200,22 +266,36 @@ function ProfilePage() {
               View All Competencies →
             </Link>
           </div>
-          <div className="profile-skills-list">
-            {profile.skills.map((skill) => (
-              <div key={skill.id} className="profile-skill-item">
-                <div className="profile-skill-item__header">
-                  <span className="profile-skill-item__name">{skill.name}</span>
-                  <div className="profile-skill-item__badge-group">
-                    <Badge variant={skill.score >= 75 ? 'success' : 'warning'}>
-                      {skill.level}
-                    </Badge>
-                    <span className="profile-skill-item__score">{skill.score}%</span>
+          {skills.length === 0 ? (
+            <div style={{
+              background: 'var(--color-bg-subtle)',
+              border: '1px dashed var(--color-border)',
+              borderRadius: 'var(--radius-lg)',
+              padding: 'var(--space-6)',
+              textAlign: 'center',
+              color: 'var(--color-text-muted)',
+              fontSize: 'var(--font-size-sm)',
+            }}>
+              No assessed skills recorded yet. As you complete courses and evaluations, your competency profile will populate here.
+            </div>
+          ) : (
+            <div className="profile-skills-list">
+              {skills.map((skill) => (
+                <div key={skill.id} className="profile-skill-item">
+                  <div className="profile-skill-item__header">
+                    <span className="profile-skill-item__name">{skill.name}</span>
+                    <div className="profile-skill-item__badge-group">
+                      <Badge variant={skill.score >= 75 ? 'success' : 'warning'}>
+                        {skill.level}
+                      </Badge>
+                      <span className="profile-skill-item__score">{skill.score}%</span>
+                    </div>
                   </div>
+                  <ProgressBar value={skill.score} height={8} />
                 </div>
-                <ProgressBar value={skill.score} height={8} />
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Certificates Preview */}
@@ -223,25 +303,39 @@ function ProfilePage() {
           <div className="profile-card__title-row">
             <h3 id="certs-heading" className="profile-card__title">
               <Icon name="assessment" size={20} />
-              Certificates
+              Certificates & Credentials
             </h3>
           </div>
-          <div className="profile-certs-list">
-            {profile.certificates.map((cert) => (
-              <div key={cert.id} className="profile-cert-item">
-                <div className="profile-cert-item__icon-wrapper">
-                  <Icon name="assessment" size={20} />
+          {certificates.length === 0 ? (
+            <div style={{
+              background: 'var(--color-bg-subtle)',
+              border: '1px dashed var(--color-border)',
+              borderRadius: 'var(--radius-lg)',
+              padding: 'var(--space-6)',
+              textAlign: 'center',
+              color: 'var(--color-text-muted)',
+              fontSize: 'var(--font-size-sm)',
+            }}>
+              No certificates earned yet. Complete enrolled courses and assessments to earn verifiable credentials.
+            </div>
+          ) : (
+            <div className="profile-certs-list">
+              {certificates.map((cert) => (
+                <div key={cert.id} className="profile-cert-item">
+                  <div className="profile-cert-item__icon-wrapper">
+                    <Icon name="assessment" size={20} />
+                  </div>
+                  <div className="profile-cert-item__info">
+                    <h4 className="profile-cert-item__title">{cert.title}</h4>
+                    <span className="profile-cert-item__date">Completed: {cert.completedDate}</span>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => handleViewCertClick(cert)}>
+                    View Certificate
+                  </Button>
                 </div>
-                <div className="profile-cert-item__info">
-                  <h4 className="profile-cert-item__title">{cert.title}</h4>
-                  <span className="profile-cert-item__date">Completed: {cert.completedDate}</span>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => handleViewCertClick(cert)}>
-                  View Certificate
-                </Button>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
 
@@ -249,132 +343,116 @@ function ProfilePage() {
       <Modal
         isOpen={editModalOpen}
         onClose={() => setEditModalOpen(false)}
-        title="Edit Profile Information"
+        title="Edit Personal Information"
         size="md"
       >
-        {saveSuccess ? (
-          <div className="alert alert--success" style={{ textAlign: 'center', padding: 'var(--space-6) 0' }}>
-            <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: 'var(--space-2)' }}>✓</span>
-            <strong>Profile Updated Successfully!</strong>
-            <p style={{ margin: '4px 0 0', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>
-              Updates applied locally for demo simulation.
-            </p>
+        <form onSubmit={handleSave} className="profile-edit-form">
+          {saveSuccess && (
+            <div className="profile-edit-alert" role="alert">
+              <Icon name="check" size={16} />
+              Profile details updated successfully!
+            </div>
+          )}
+
+          <div className="profile-edit-field">
+            <label htmlFor="name" className="profile-edit-label">Full Name</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formFields.name}
+              onChange={handleFormChange}
+              className="profile-edit-input"
+              required
+            />
           </div>
-        ) : (
-          <form className="edit-profile-form" onSubmit={handleSave}>
-            <div className="edit-profile-form__grid">
-              <div className="form-group">
-                <label className="form-label" htmlFor="edit-name">Full Name</label>
-                <input
-                  type="text"
-                  id="edit-name"
-                  name="name"
-                  className="form-input"
-                  value={formFields.name}
-                  onChange={handleFormChange}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="edit-email">Email Address</label>
-                <input
-                  type="email"
-                  id="edit-email"
-                  name="email"
-                  className="form-input"
-                  value={formFields.email}
-                  onChange={handleFormChange}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="edit-phone">Contact Number</label>
-                <input
-                  type="text"
-                  id="edit-phone"
-                  name="phone"
-                  className="form-input"
-                  value={formFields.phone}
-                  onChange={handleFormChange}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="edit-dept">Department</label>
-                <input
-                  type="text"
-                  id="edit-dept"
-                  name="department"
-                  className="form-input"
-                  value={formFields.department}
-                  onChange={handleFormChange}
-                  required
-                />
-              </div>
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="edit-org">Organization</label>
-              <input
-                type="text"
-                id="edit-org"
-                name="organization"
-                className="form-input"
-                value={formFields.organization}
-                onChange={handleFormChange}
-                required
-              />
-            </div>
-            <div className="edit-profile-form__actions">
-              <Button variant="ghost" onClick={() => setEditModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary">
-                Save Changes
-              </Button>
-            </div>
-          </form>
-        )}
+
+          <div className="profile-edit-field">
+            <label htmlFor="email" className="profile-edit-label">Email Address</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value={formFields.email}
+              onChange={handleFormChange}
+              className="profile-edit-input"
+              required
+            />
+          </div>
+
+          <div className="profile-edit-field">
+            <label htmlFor="phone" className="profile-edit-label">Contact Number</label>
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              value={formFields.phone}
+              onChange={handleFormChange}
+              className="profile-edit-input"
+            />
+          </div>
+
+          <div className="profile-edit-field">
+            <label htmlFor="department" className="profile-edit-label">Department</label>
+            <input
+              type="text"
+              id="department"
+              name="department"
+              value={formFields.department}
+              onChange={handleFormChange}
+              className="profile-edit-input"
+            />
+          </div>
+
+          <div className="profile-edit-field">
+            <label htmlFor="organization" className="profile-edit-label">Organization</label>
+            <input
+              type="text"
+              id="organization"
+              name="organization"
+              value={formFields.organization}
+              onChange={handleFormChange}
+              className="profile-edit-input"
+            />
+          </div>
+
+          <div className="profile-edit-actions">
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" leftIcon={<Icon name="check" size={16} />}>
+              Save Changes
+            </Button>
+          </div>
+        </form>
       </Modal>
 
-      {/* ── Certificate Preview Modal ── */}
+      {/* ── View Certificate Modal ── */}
       <Modal
         isOpen={certModalOpen}
         onClose={() => setCertModalOpen(false)}
-        title="Certificate View"
-        size="lg"
+        title="Certificate of Achievement"
+        size="md"
       >
         {selectedCert && (
-          <div className="cert-preview-wrapper">
-            <div className="cert-preview-card">
-              <div className="cert-preview-card__seal" aria-hidden="true">🏅</div>
-              <h4 className="cert-preview-card__title">Certificate of Completion</h4>
-              <p className="cert-preview-card__presented">This is proudly presented to</p>
-              <span className="cert-preview-card__name">{profile.name}</span>
-              <p className="cert-preview-card__desc">
-                for successfully fulfilling all curriculum requirements and passing assessments for the
-                course <strong>{selectedCert.title}</strong> on the Capacity Connect Digital Learning portal.
-              </p>
-              <div className="cert-preview-card__footer">
-                <div>
-                  <strong>DATE COMPLETED</strong>
-                  <div>{selectedCert.completedDate}</div>
-                </div>
-                <div>
-                  <strong>CREDENTIAL ID</strong>
-                  <div>{selectedCert.credentialId || 'CC-PRE-9921'}</div>
-                </div>
-                <div>
-                  <strong>AUTHORIZED SIGNATORY</strong>
-                  <div>Capacity Connect Board</div>
-                </div>
-              </div>
+          <div className="profile-cert-modal">
+            <div className="profile-cert-modal__badge">
+              <Icon name="assessment" size={40} />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-4)', gap: 'var(--space-2)' }}>
-              <Button variant="outline" size="sm" onClick={() => alert('PDF Download is not connected. This action will be wired to the Spring Boot file generation service in a future integration step.')}>
+            <h3 className="profile-cert-modal__title">{selectedCert.title}</h3>
+            <p className="profile-cert-modal__desc">
+              This certifies that <strong>{profile.name}</strong> has successfully satisfied all capacity building requirements and assessment criteria.
+            </p>
+            <div className="profile-cert-modal__meta">
+              <span>Date Completed: <strong>{selectedCert.completedDate}</strong></span>
+              <span>Credential ID: <strong>{selectedCert.credentialId || 'CC-VERIFIED-2026'}</strong></span>
+            </div>
+            <div className="profile-cert-modal__actions">
+              <Button variant="primary" size="sm" leftIcon={<Icon name="download" size={16} />}>
                 Download PDF
               </Button>
-              <Button variant="primary" size="sm" onClick={() => setCertModalOpen(false)}>
-                Close Preview
+              <Button variant="outline" size="sm" onClick={() => setCertModalOpen(false)}>
+                Close
               </Button>
             </div>
           </div>

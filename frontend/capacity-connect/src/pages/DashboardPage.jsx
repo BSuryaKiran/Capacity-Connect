@@ -1,9 +1,6 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  mockStats,
-  mockOverallProgress,
-  mockContinueCourses,
-  mockUpcomingTrainings,
   mockRecommendations,
   mockCompetencies,
   mockActivities,
@@ -11,6 +8,7 @@ import {
 } from '../data/dashboardData';
 import { useNotifications } from '../context/NotificationContext';
 import { useUser } from '../context/UserContext';
+import { getLearnerDashboardData } from '../services/storageService';
 
 import Avatar from '../components/Avatar/Avatar';
 import ProgressBar from '../components/ProgressBar/ProgressBar';
@@ -28,11 +26,17 @@ import './DashboardPage.css';
 
 /**
  * DashboardPage — Learner Dashboard at "/dashboard"
- * Uses central mock data from `src/data/dashboardData.js` and modular components.
+ * Uses storageService so newly created learner accounts have zero initial data
+ * and reflect courses/trainings added by trainers.
  */
 function DashboardPage() {
   const { notifications, markAsRead } = useNotifications();
   const { user } = useUser();
+
+  const learnerData = useMemo(() => {
+    return getLearnerDashboardData(user);
+  }, [user]);
+
   return (
     <div className="dashboard-container">
       {/* ── Role Redirection Helper Banner ── */}
@@ -68,7 +72,7 @@ function DashboardPage() {
           />
           <div className="dashboard-header__info">
             <div className="dashboard-header__welcome">
-              <span className="dashboard-header__greeting">{user.greeting},</span>
+              <span className="dashboard-header__greeting">{user.greeting || 'Welcome'},</span>
               <h1 className="dashboard-header__name">{user.name}!</h1>
               <Badge variant="primary" size="sm">{user.role}</Badge>
             </div>
@@ -85,7 +89,7 @@ function DashboardPage() {
       {/* ── 2. QUICK STATISTICS ─────────────────────────────── */}
       <section className="dashboard-section" aria-label="Quick statistics">
         <div className="stats-grid">
-          {mockStats.map((stat) => (
+          {learnerData.stats.map((stat) => (
             <StatCard key={stat.id} {...stat} />
           ))}
         </div>
@@ -97,19 +101,19 @@ function DashboardPage() {
           <div className="progress-banner__left">
             <span className="progress-banner__tag">Overall Capability Milestone</span>
             <h2 id="progress-heading" className="progress-banner__title">Overall Learning Progress</h2>
-            <p className="progress-banner__msg">{mockOverallProgress.message}</p>
+            <p className="progress-banner__msg">{learnerData.overallProgress.message}</p>
             <div className="progress-banner__meta">
-              <span>📚 <strong>{mockOverallProgress.completedModules}</strong> of {mockOverallProgress.totalModules} modules completed</span>
-              <span>⏱️ <strong>{mockOverallProgress.hoursLearned} hrs</strong> total learning time</span>
+              <span>📚 <strong>{learnerData.overallProgress.completedModules}</strong> of {learnerData.overallProgress.totalModules} modules completed</span>
+              <span>⏱️ <strong>{learnerData.overallProgress.hoursLearned} hrs</strong> total learning time</span>
             </div>
           </div>
           <div className="progress-banner__right">
             <div className="progress-banner__circle">
-              <span className="progress-banner__percent">{mockOverallProgress.percentage}%</span>
+              <span className="progress-banner__percent">{learnerData.overallProgress.percentage}%</span>
               <span className="progress-banner__circle-label">Completed</span>
             </div>
             <div className="progress-banner__bar-wrap">
-              <ProgressBar value={mockOverallProgress.percentage} size="lg" variant="primary" showValue={false} />
+              <ProgressBar value={learnerData.overallProgress.percentage} size="lg" variant="primary" showValue={false} />
             </div>
           </div>
         </div>
@@ -119,8 +123,14 @@ function DashboardPage() {
       <section className="dashboard-section" aria-labelledby="continue-heading">
         <div className="section-header">
           <div>
-            <h2 id="continue-heading" className="section-title">Continue Learning</h2>
-            <p className="section-sub">Resume your ongoing courses right where you left off</p>
+            <h2 id="continue-heading" className="section-title">
+              {user.isCustom ? 'My Courses & Assignments' : 'Continue Learning'}
+            </h2>
+            <p className="section-sub">
+              {user.isCustom
+                ? 'Curriculum modules and assignments published by your trainers'
+                : 'Resume your ongoing courses right where you left off'}
+            </p>
           </div>
           <Link to="/learning" className="section-link">
             View All Courses
@@ -129,9 +139,49 @@ function DashboardPage() {
         </div>
 
         <div className="continue-grid">
-          {mockContinueCourses.map((course) => (
-            <CourseProgressCard key={course.id} course={course} />
-          ))}
+          {learnerData.courses.length === 0 ? (
+            <div
+              style={{
+                gridColumn: '1 / -1',
+                background: 'var(--color-bg-surface)',
+                border: '1px dashed var(--color-border)',
+                borderRadius: 'var(--radius-xl)',
+                padding: 'var(--space-8) var(--space-6)',
+                textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 'var(--space-3)',
+              }}
+            >
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: '50%',
+                  background: 'var(--color-bg-subtle)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--color-primary)',
+                }}
+              >
+                <Icon name="learning" size={24} />
+              </div>
+              <div>
+                <h3 style={{ margin: '0 0 4px', fontSize: 'var(--font-size-base)', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                  No Courses Assigned Yet
+                </h3>
+                <p style={{ margin: 0, fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', maxWidth: 440 }}>
+                  Your learner profile is ready. As soon as your trainers add courses or assignments, they will appear here automatically.
+                </p>
+              </div>
+            </div>
+          ) : (
+            learnerData.courses.map((course) => (
+              <CourseProgressCard key={course.id} course={course} />
+            ))
+          )}
         </div>
       </section>
 
@@ -151,9 +201,25 @@ function DashboardPage() {
           </div>
 
           <div className="training-list">
-            {mockUpcomingTrainings.map((training) => (
-              <TrainingCard key={training.id} training={training} />
-            ))}
+            {learnerData.trainings.length === 0 ? (
+              <div
+                style={{
+                  background: 'var(--color-bg-surface)',
+                  border: '1px dashed var(--color-border)',
+                  borderRadius: 'var(--radius-xl)',
+                  padding: 'var(--space-6)',
+                  textAlign: 'center',
+                  color: 'var(--color-text-muted)',
+                  fontSize: 'var(--font-size-sm)',
+                }}
+              >
+                No upcoming training workshops scheduled yet. Trainer sessions will appear here.
+              </div>
+            ) : (
+              learnerData.trainings.map((training) => (
+                <TrainingCard key={training.id} training={training} />
+              ))
+            )}
           </div>
         </section>
 

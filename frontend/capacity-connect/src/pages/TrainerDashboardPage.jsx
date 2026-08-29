@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   trainerProfile,
   trainerStats,
@@ -10,6 +10,13 @@ import {
   trainerAnnouncements as initialAnnouncements,
 } from '../data/trainerData';
 import { useUser } from '../context/UserContext';
+import {
+  addCourse,
+  addTraining,
+  addAssessment,
+  getTrainerCourses,
+  getAllTrainings,
+} from '../services/storageService';
 import { PageHeader, Button, Badge, ProgressBar, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
 import './TrainerDashboardPage.css';
@@ -17,12 +24,18 @@ import './TrainerDashboardPage.css';
 function TrainerDashboardPage() {
   const { user } = useUser();
 
-  // ── Stateful Collections (allows dynamic additions & updates) ──
-  const [courses, setCourses]           = useState(initialCourses);
-  const [sessions, setSessions]         = useState(initialSessions);
+  // ── Stateful Collections synced with LocalStorage ──
+  const [courses, setCourses]           = useState(() => getTrainerCourses(user));
+  const [sessions, setSessions]         = useState(() => getAllTrainings());
   const [learners, setLearners]         = useState(initialLearners);
   const [submissions, setSubmissions]   = useState(initialSubmissions);
   const [announcements, setAnnouncements] = useState(initialAnnouncements);
+
+  // Sync on user change
+  useEffect(() => {
+    setCourses(getTrainerCourses(user));
+    setSessions(getAllTrainings());
+  }, [user]);
 
   // ── Filters & Search ──
   const [courseFilter, setCourseFilter]     = useState('All');
@@ -42,10 +55,72 @@ function TrainerDashboardPage() {
   const [toastMessage, setToastMessage]         = useState('');
 
   // ── Form States ──
-  const [newCourse, setNewCourse]     = useState({ title: '', category: 'Professional Development', duration: '12 hours', modulesCount: 4 });
+  const [newCourse, setNewCourse] = useState({
+    title: '',
+    category: 'Professional Development',
+    level: 'Intermediate',
+    targetCompetency: 'Strategic Leadership & Governance',
+    duration: '12 hours',
+    maxEnrolled: 35,
+    description: '',
+    prerequisites: 'Open to all registered learners across departments.',
+    modules: [
+      { id: 'mod-1', title: 'Module 1: Foundations & Legal Frameworks', duration: '2.5 hrs', topics: 'Constitutional basis, ethics, and statutory guidelines.' },
+      { id: 'mod-2', title: 'Module 2: Practical Implementation & Strategy', duration: '3.0 hrs', topics: 'Case studies, stakeholder management, and project execution.' },
+      { id: 'mod-3', title: 'Module 3: Institutional Impact & Assessment', duration: '2.5 hrs', topics: 'Performance indicators, audit evaluation, and review.' },
+    ],
+  });
+
   const [newSession, setNewSession]   = useState({ title: '', date: '', time: '10:00 AM - 12:00 PM', mode: 'Online (MS Teams)', maxParticipants: 30, location: 'Virtual Room 1' });
   const [newAssessment, setNewAssessment] = useState({ title: '', course: 'Leadership Fundamentals', questions: 10, duration: 20, passingScore: 70 });
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', recipients: 'All Enrolled Learners' });
+
+  // ── Module Setup Handlers for Course Creation ──
+  const handleModuleCountChange = (count) => {
+    const targetCount = Math.max(1, Math.min(12, Number(count) || 1));
+    const current = [...newCourse.modules];
+    if (targetCount > current.length) {
+      for (let i = current.length; i < targetCount; i++) {
+        current.push({
+          id: `mod-${Date.now()}-${i + 1}`,
+          title: `Module ${i + 1}: Custom Study Topic`,
+          duration: '2.5 hrs',
+          topics: 'Curriculum slides and practical evaluation.',
+        });
+      }
+    } else if (targetCount < current.length) {
+      current.splice(targetCount);
+    }
+    setNewCourse((prev) => ({ ...prev, modules: current }));
+  };
+
+  const handleModuleFieldChange = (index, field, val) => {
+    const updated = [...newCourse.modules];
+    updated[index] = { ...updated[index], [field]: val };
+    setNewCourse((prev) => ({ ...prev, modules: updated }));
+  };
+
+  const handleAddModule = () => {
+    const nextIdx = newCourse.modules.length + 1;
+    setNewCourse((prev) => ({
+      ...prev,
+      modules: [
+        ...prev.modules,
+        {
+          id: `mod-${Date.now()}-${nextIdx}`,
+          title: `Module ${nextIdx}: Custom Topic Title`,
+          duration: '2.5 hrs',
+          topics: 'Lecture notes and exercises.',
+        },
+      ],
+    }));
+  };
+
+  const handleRemoveModule = (index) => {
+    if (newCourse.modules.length <= 1) return;
+    const updated = newCourse.modules.filter((_, idx) => idx !== index);
+    setNewCourse((prev) => ({ ...prev, modules: updated }));
+  };
 
   // ── Helper: Show Toast ──
   const showToast = (msg) => {
@@ -88,59 +163,43 @@ function TrainerDashboardPage() {
   const handleCreateCourse = (e) => {
     e.preventDefault();
     if (!newCourse.title.trim()) return;
-    const created = {
-      id: `tc-${Date.now()}`,
-      title: newCourse.title,
-      category: newCourse.category,
-      learners: 0,
-      enrolled: 30,
-      progress: 0,
-      status: 'Active',
-      statusVariant: 'success',
-      lastUpdated: 'Just now',
-      completionRate: 0,
-      duration: newCourse.duration,
-      modulesCount: Number(newCourse.modulesCount) || 4,
-      modules: [
-        { id: 'm-new-1', title: 'Module 1: Foundations & Fundamentals', duration: '2 hrs', completedBy: 0 },
-        { id: 'm-new-2', title: 'Module 2: Practical Applications', duration: '3 hrs', completedBy: 0 },
-      ],
-    };
+    const created = addCourse(newCourse, user);
     setCourses([created, ...courses]);
     setActiveModal(null);
-    setNewCourse({ title: '', category: 'Professional Development', duration: '12 hours', modulesCount: 4 });
-    showToast(`Course "${created.title}" successfully created!`);
+    setNewCourse({
+      title: '',
+      category: 'Professional Development',
+      level: 'Intermediate',
+      targetCompetency: 'Strategic Leadership & Governance',
+      duration: '12 hours',
+      maxEnrolled: 35,
+      description: '',
+      prerequisites: 'Open to all registered learners across departments.',
+      modules: [
+        { id: `mod-${Date.now()}-1`, title: 'Module 1: Foundations & Legal Frameworks', duration: '2.5 hrs', topics: 'Constitutional basis and guidelines.' },
+        { id: `mod-${Date.now()}-2`, title: 'Module 2: Practical Implementation & Strategy', duration: '3.0 hrs', topics: 'Case studies and execution.' },
+      ],
+    });
+    showToast(`Course "${created.title}" with ${created.modules.length} custom modules successfully published to learners!`);
   };
 
   const handleScheduleSession = (e) => {
     e.preventDefault();
     if (!newSession.title.trim() || !newSession.date) return;
-    const created = {
-      id: `uts-${Date.now()}`,
-      title: newSession.title,
-      date: newSession.date,
-      time: newSession.time,
-      participants: 0,
-      maxParticipants: Number(newSession.maxParticipants) || 30,
-      status: 'Confirmed',
-      statusVariant: 'success',
-      mode: newSession.mode,
-      location: newSession.location,
-      agenda: 'Interactive workshop session covering key module objectives.',
-      attendees: [],
-    };
+    const created = addTraining(newSession, user);
     setSessions([created, ...sessions]);
     setActiveModal(null);
     setNewSession({ title: '', date: '', time: '10:00 AM - 12:00 PM', mode: 'Online (MS Teams)', maxParticipants: 30, location: 'Virtual Room 1' });
-    showToast(`Session "${created.title}" scheduled for ${created.date}!`);
+    showToast(`Session "${created.title}" scheduled and reflected in learners' calendar!`);
   };
 
   const handleCreateAssessment = (e) => {
     e.preventDefault();
     if (!newAssessment.title.trim()) return;
+    const created = addAssessment(newAssessment, user);
     setActiveModal(null);
     setNewAssessment({ title: '', course: 'Leadership Fundamentals', questions: 10, duration: 20, passingScore: 70 });
-    showToast(`Assessment "${newAssessment.title}" created and added to curriculum!`);
+    showToast(`Assessment "${created.title}" added and available for learners!`);
   };
 
   const handleCreateAnnouncement = (e) => {
@@ -560,37 +619,38 @@ function TrainerDashboardPage() {
         </div>
       </div>
 
-      {/* ── MODAL: Create Course ──────────────────────── */}
-      <Modal isOpen={activeModal === 'course'} onClose={() => setActiveModal(null)} title="Create New Course" size="md">
-        <form onSubmit={handleCreateCourse} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+      {/* ── MODAL: Create Course (Title, Difficulty Level, Duration, Description & Modules) ── */}
+      <Modal isOpen={activeModal === 'course'} onClose={() => setActiveModal(null)} title="Create & Publish New Course" size="lg">
+        <form onSubmit={handleCreateCourse} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '72vh', overflowY: 'auto', paddingRight: 4 }}>
+          {/* 1. Course Title */}
           <div>
             <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
-              Course Title *
+              Course Title <span style={{ color: 'var(--color-danger)' }}>*</span>
             </label>
             <input
               required
-              placeholder="e.g. Advanced Public Policy & Leadership"
+              placeholder="e.g. Advanced Public Policy & Strategic Governance"
               value={newCourse.title}
               onChange={(e) => setNewCourse({ ...newCourse, title: e.target.value })}
-              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-sm)' }}
             />
           </div>
 
+          {/* 2. Difficulty Level & Estimated Duration */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
             <div>
               <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
-                Category
+                Difficulty Level
               </label>
               <select
-                value={newCourse.category}
-                onChange={(e) => setNewCourse({ ...newCourse, category: e.target.value })}
-                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+                value={newCourse.level}
+                onChange={(e) => setNewCourse({ ...newCourse, level: e.target.value })}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-sm)' }}
               >
-                <option>Professional Development</option>
-                <option>Soft Skills</option>
-                <option>Governance</option>
-                <option>Leadership</option>
-                <option>Data & Analytics</option>
+                <option>Beginner</option>
+                <option>Intermediate</option>
+                <option>Advanced</option>
+                <option>Executive</option>
               </select>
             </div>
             <div>
@@ -598,31 +658,145 @@ function TrainerDashboardPage() {
                 Estimated Duration
               </label>
               <input
-                placeholder="e.g. 14 hours"
+                placeholder="e.g. 12 hours"
                 value={newCourse.duration}
                 onChange={(e) => setNewCourse({ ...newCourse, duration: e.target.value })}
-                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-sm)' }}
               />
             </div>
           </div>
 
+          {/* 3. Description */}
           <div>
             <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
-              Number of Modules
+              Description
             </label>
-            <input
-              type="number"
-              min="1"
-              max="20"
-              value={newCourse.modulesCount}
-              onChange={(e) => setNewCourse({ ...newCourse, modulesCount: e.target.value })}
-              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+            <textarea
+              rows="3"
+              placeholder="Describe the course summary, key learning objectives, and practical takeaways for learners..."
+              value={newCourse.description}
+              onChange={(e) => setNewCourse({ ...newCourse, description: e.target.value })}
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-sm)', resize: 'vertical' }}
             />
+          </div>
+
+          {/* 4. Custom Modules Builder (Kept identical) */}
+          <div style={{ background: 'var(--color-bg-subtle)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
+              <div>
+                <h4 style={{ margin: 0, fontSize: 'var(--font-size-sm)', fontWeight: 700 }}>
+                  Curriculum Modules ({newCourse.modules.length})
+                </h4>
+                <p style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                  Select the number of modules and customize each module name and duration
+                </p>
+              </div>
+
+              {/* Module Count Quick Selector */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
+                <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', fontWeight: 600 }}>Quick Count:</span>
+                {[2, 3, 4, 5, 6].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => handleModuleCountChange(num)}
+                    className="btn btn--outline btn--sm"
+                    style={{
+                      padding: '2px 8px',
+                      fontSize: '11px',
+                      background: newCourse.modules.length === num ? 'var(--color-primary)' : 'var(--color-bg-surface)',
+                      color: newCourse.modules.length === num ? '#fff' : 'inherit',
+                      borderColor: newCourse.modules.length === num ? 'var(--color-primary)' : 'var(--color-border)',
+                    }}
+                  >
+                    {num}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleAddModule}
+                  className="btn btn--secondary btn--sm"
+                  style={{ padding: '2px 8px', fontSize: '11px' }}
+                >
+                  + Add Module
+                </button>
+              </div>
+            </div>
+
+            {/* Modules List */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+              {newCourse.modules.map((mod, idx) => (
+                <div
+                  key={mod.id || idx}
+                  style={{
+                    background: 'var(--color-bg-surface)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: 'var(--space-3)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 'var(--space-2)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      Module {idx + 1}
+                    </span>
+                    {newCourse.modules.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveModule(idx)}
+                        style={{ background: 'transparent', border: 'none', color: 'var(--color-danger)', fontSize: 'var(--font-size-xs)', cursor: 'pointer', fontWeight: 600 }}
+                      >
+                        Remove ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 'var(--space-2)' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: 2 }}>
+                        Module Name / Title
+                      </label>
+                      <input
+                        placeholder={`e.g. Module ${idx + 1}: Foundations & Legal Frameworks`}
+                        value={mod.title}
+                        onChange={(e) => handleModuleFieldChange(idx, 'title', e.target.value)}
+                        style={{ width: '100%', padding: '6px 10px', fontSize: 'var(--font-size-xs)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: 2 }}>
+                        Est. Duration
+                      </label>
+                      <input
+                        placeholder="e.g. 2.5 hrs"
+                        value={mod.duration}
+                        onChange={(e) => handleModuleFieldChange(idx, 'duration', e.target.value)}
+                        style={{ width: '100%', padding: '6px 10px', fontSize: 'var(--font-size-xs)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: 2 }}>
+                      Topics & Key Takeaways
+                    </label>
+                    <input
+                      placeholder="e.g. Practical exercises, statutory case studies, and reading materials"
+                      value={mod.topics || ''}
+                      onChange={(e) => handleModuleFieldChange(idx, 'topics', e.target.value)}
+                      style={{ width: '100%', padding: '6px 10px', fontSize: 'var(--font-size-xs)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
             <Button variant="outline" size="sm" type="button" onClick={() => setActiveModal(null)}>Cancel</Button>
-            <Button variant="primary" size="sm" type="submit">Create & Publish Course</Button>
+            <Button variant="primary" size="sm" type="submit">Publish Course to Learners</Button>
           </div>
         </form>
       </Modal>
@@ -815,27 +989,53 @@ function TrainerDashboardPage() {
       {/* ── MODAL: View Course Syllabus & Modules ─────── */}
       <Modal isOpen={!!selectedCourse} onClose={() => setSelectedCourse(null)} title={selectedCourse?.title || 'Course Details'} size="lg">
         {selectedCourse && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-bg-subtle)', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-md)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '74vh', overflowY: 'auto', paddingRight: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-bg-subtle)', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-md)', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
               <div>
-                <strong>Category:</strong> {selectedCourse.category} · <strong>Duration:</strong> {selectedCourse.duration}
+                <strong>Category:</strong> {selectedCourse.category} · <strong>Level:</strong> {selectedCourse.level || 'Intermediate'} · <strong>Duration:</strong> {selectedCourse.duration}
               </div>
               <Badge variant={selectedCourse.statusVariant}>{selectedCourse.status}</Badge>
             </div>
 
+            {selectedCourse.description && (
+              <div style={{ background: 'var(--color-bg-surface)', border: '1px solid var(--color-border)', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-md)' }}>
+                <strong style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Description & Scope</strong>
+                <p style={{ margin: '4px 0 0', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                  {selectedCourse.description}
+                </p>
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)', fontSize: 'var(--font-size-xs)', background: 'var(--color-bg-subtle)', padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-md)' }}>
+              <div><strong>Target Competency:</strong> {selectedCourse.targetCompetency || 'Leadership & Governance'}</div>
+              <div><strong>Prerequisites:</strong> {selectedCourse.prerequisites || 'Open to all learners'}</div>
+            </div>
+
             <h4 style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--font-size-sm)', textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>
-              Curriculum Modules Breakdown
+              Curriculum Modules Breakdown ({selectedCourse.modules?.length || selectedCourse.modulesCount || 0})
             </h4>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {selectedCourse.modules?.map((m, idx) => (
-                <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}>
-                  <div>
-                    <strong>Module {idx + 1}:</strong> {m.title}
-                    <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>Estimated Time: {m.duration}</div>
+                <div key={m.id || idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', background: 'var(--color-bg-surface)', gap: 'var(--space-3)' }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 700, background: 'var(--color-primary-subtle, #EFF6FF)', color: 'var(--color-primary)', padding: '2px 6px', borderRadius: 'var(--radius-sm)' }}>
+                        Module {idx + 1}
+                      </span>
+                      <strong style={{ fontSize: 'var(--font-size-sm)' }}>{m.title}</strong>
+                    </div>
+                    {m.topics && (
+                      <p style={{ margin: '4px 0 0', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                        {m.topics}
+                      </p>
+                    )}
+                    <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', marginTop: 2 }}>
+                      Estimated Time: {m.duration}
+                    </div>
                   </div>
-                  <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-primary)' }}>
-                    {m.completedBy} Completed
+                  <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-primary)', background: 'var(--color-bg-subtle)', padding: '3px 8px', borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap' }}>
+                    {m.completedBy || 0} Completed
                   </span>
                 </div>
               ))}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { assessments } from '../data/assessmentData';
+import { useUser } from '../context/UserContext';
+import { getAllAssessments } from '../services/storageService';
 import { PageHeader, Button, Badge } from '../components';
 import Icon from '../components/Icon/Icon';
 import './AssessmentsPage.css';
@@ -27,7 +28,7 @@ function AssessmentCard({ assessment, onStart }) {
       </div>
 
       <p style={{ margin: 0, fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', lineHeight: 'var(--line-height-relaxed)' }}>
-        {assessment.description}
+        {assessment.description || 'Evaluates competencies and practical module understanding.'}
       </p>
 
       <div className="assessment-card__meta">
@@ -38,7 +39,10 @@ function AssessmentCard({ assessment, onStart }) {
         <span className="assessment-card__meta-item">
           ⏱ {assessment.duration} min
         </span>
-        <Badge variant="neutral" size="sm">{assessment.difficulty}</Badge>
+        <Badge variant="neutral" size="sm">{assessment.difficulty || 'Intermediate'}</Badge>
+        {assessment.isTrainerAdded && (
+          <Badge variant="secondary" size="sm">Trainer Assignment</Badge>
+        )}
       </div>
 
       {isCompleted ? (
@@ -68,9 +72,16 @@ function AssessmentCard({ assessment, onStart }) {
    ══════════════════════════════════════════════════════════════ */
 function AssessmentsPage() {
   const navigate = useNavigate();
+  const { user } = useUser();
+  const allAssessments = getAllAssessments();
 
-  const available  = assessments.filter((a) => a.status === 'available');
-  const completed  = assessments.filter((a) => a.status === 'completed');
+  // For custom newly created learners, show assessments created by trainers
+  const displayedAssessments = user?.isCustom
+    ? allAssessments.filter((a) => a.isTrainerAdded)
+    : allAssessments;
+
+  const available  = displayedAssessments.filter((a) => a.status === 'available');
+  const completed  = displayedAssessments.filter((a) => a.status === 'completed');
   const avgScore   = completed.length
     ? Math.round(completed.reduce((s, a) => s + a.score, 0) / completed.length)
     : 0;
@@ -111,9 +122,24 @@ function AssessmentsPage() {
           </p>
         </div>
         <div className="assessments-grid">
-          {available.map((a) => (
-            <AssessmentCard key={a.id} assessment={a} onStart={(id) => navigate(`/assessment/${id}`)} />
-          ))}
+          {available.length === 0 ? (
+            <div style={{
+              gridColumn: '1 / -1',
+              background: 'var(--color-bg-surface)',
+              border: '1px dashed var(--color-border)',
+              borderRadius: 'var(--radius-xl)',
+              padding: 'var(--space-8) var(--space-6)',
+              textAlign: 'center',
+              color: 'var(--color-text-muted)',
+              fontSize: 'var(--font-size-sm)',
+            }}>
+              No assessments available yet. When your trainers add assignments or quizzes, they will be listed here.
+            </div>
+          ) : (
+            available.map((a) => (
+              <AssessmentCard key={a.id} assessment={a} onStart={(id) => navigate(`/assessment/${id}`)} />
+            ))
+          )}
         </div>
       </section>
 
