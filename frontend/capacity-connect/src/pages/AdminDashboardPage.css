@@ -1,0 +1,166 @@
+/* ============================================================
+   AdminDashboardPage — Admin Dashboard Styles
+   ============================================================ */
+
+.admin-page { display: flex; flex-direction: column; gap: var(--space-8); }
+
+/* ── Hero banner ──────────────────────────────────────────── */
+.admin-banner {
+  background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 50%, var(--color-primary) 100%);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-8) var(--space-10);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+.admin-banner__title { font-size: var(--font-size-2xl); font-weight: 800; margin: 0; }
+.admin-banner__sub { opacity: 0.75; font-size: var(--font-size-sm); margin: var(--space-1) 0 0; }
+.admin-banner__chips { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-4); }
+.admin-banner__chip {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.2);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+.admin-quick-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.admin-quick-btn {
+  padding: var(--space-2) var(--space-5);
+  background: rgba(255,255,255,0.18);
+  border: 1px solid rgba(255,255,255,0.28);
+  border-radius: var(--radius-md);
+  color: #fff;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  text-decoration: none;
+  display: inline-block;
+}
+.admin-quick-btn:hover { background: rgba(255,255,255,0.28); color: #fff; }
+
+/* ── Org stats ────────────────────────────────────────────── */
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-4);
+}
+@media (max-width: 1100px) { .admin-stats { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px)  { .admin-stats { grid-template-columns: repeat(2, 1fr); } }
+
+.admin-stat {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  display: flex; flex-direction: column; gap: var(--space-2);
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow var(--transition-fast);
+}
+.admin-stat:hover { box-shadow: var(--shadow-sm); }
+.admin-stat__icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+}
+.admin-stat__icon--blue   { background: #EFF6FF; color: var(--color-primary); }
+.admin-stat__icon--emerald{ background: #ECFDF5; color: var(--color-success); }
+.admin-stat__icon--violet { background: #F5F3FF; color: var(--color-secondary); }
+.admin-stat__icon--amber  { background: #FFFBEB; color: var(--color-warning); }
+.admin-stat__icon--cyan   { background: #ECFEFF; color: #0891B2; }
+.admin-stat__icon--indigo { background: #EEF2FF; color: #4338CA; }
+.admin-stat__val { font-size: var(--font-size-xl); font-weight: 800; line-height: 1; }
+.admin-stat__label { font-size: var(--font-size-xs); color: var(--color-text-secondary); font-weight: 500; }
+.admin-stat__change { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+
+/* ── Three-column layout ──────────────────────────────────── */
+.admin-three-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-6);
+}
+@media (max-width: 1050px) { .admin-three-col { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px)  { .admin-three-col { grid-template-columns: 1fr; } }
+
+.admin-two-col {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--space-6);
+}
+@media (max-width: 900px) { .admin-two-col { grid-template-columns: 1fr; } }
+
+/* ── Panel card ──────────────────────────────────────────── */
+.admin-panel {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+.admin-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-subtle);
+}
+.admin-panel__title { font-size: var(--font-size-sm); font-weight: 700; margin: 0; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary); }
+.admin-panel__body { padding: var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
+
+/* ── Competency bar row ───────────────────────────────────── */
+.admin-comp-row { display: flex; align-items: center; gap: var(--space-3); }
+.admin-comp-name { width: 140px; font-size: var(--font-size-sm); font-weight: 500; color: var(--color-text-secondary); flex-shrink: 0; }
+.admin-comp-bar { flex: 1; }
+.admin-comp-pct { font-size: var(--font-size-sm); font-weight: 700; color: var(--color-text-primary); width: 36px; text-align: right; flex-shrink: 0; }
+
+/* ── Skill gap ────────────────────────────────────────────── */
+.admin-gap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.admin-gap-row:last-child { border-bottom: none; }
+.admin-gap-name { font-size: var(--font-size-sm); font-weight: 500; color: var(--color-text-primary); flex: 1; }
+.admin-gap-badge-group { display: flex; gap: var(--space-2); align-items: center; }
+
+/* ── Analytics metrics ────────────────────────────────────── */
+.admin-metric-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+.admin-metric {
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  text-align: center;
+}
+.admin-metric__val { font-size: var(--font-size-xl); font-weight: 800; color: var(--color-text-primary); }
+.admin-metric__label { font-size: var(--font-size-xs); color: var(--color-text-muted); margin-top: 2px; }
+
+/* ── Knowledge analytics ─────────────────────────────────── */
+.admin-cat-bar-row { display: flex; align-items: center; gap: var(--space-3); }
+.admin-cat-bar-name { font-size: var(--font-size-xs); color: var(--color-text-secondary); width: 100px; flex-shrink: 0; }
+
+/* ── Training table ─────────────────────────────────────── */
+.admin-training-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+.admin-training-row:last-child { border-bottom: none; }
+.admin-training-title { font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-primary); flex: 1; }
+.admin-training-meta { font-size: var(--font-size-xs); color: var(--color-text-muted); white-space: nowrap; }
