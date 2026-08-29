@@ -82,8 +82,39 @@ export function UserProvider({ children }) {
     return '/dashboard';
   };
 
+  /**
+   * Logout user and return redirection destination
+   * @returns {string} Target path (/login)
+   */
+  const logout = () => {
+    setUser(ROLE_PROFILES.learner);
+    return '/login';
+  };
+
+  /**
+   * Helper to get current role's dashboard path
+   * @param {string} [roleName]
+   * @returns {string}
+   */
+  const getRoleDashboard = (roleName) => {
+    const key = (roleName || user?.role || 'learner').toLowerCase();
+    if (key === 'trainer') return '/trainer';
+    if (key === 'admin') return '/admin';
+    return '/dashboard';
+  };
+
   return (
-    <UserContext.Provider value={{ user, updateUser, switchRole, loginWithRole, ROLE_PROFILES }}>
+    <UserContext.Provider
+      value={{
+        user,
+        updateUser,
+        switchRole,
+        loginWithRole,
+        logout,
+        getRoleDashboard,
+        ROLE_PROFILES,
+      }}
+    >
       {children}
     </UserContext.Provider>
   );

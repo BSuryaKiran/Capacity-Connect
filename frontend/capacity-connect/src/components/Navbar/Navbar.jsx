@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Avatar from '../Avatar/Avatar';
-import Icon from '../Icon/Icon';
+import Icon from '../components/../Icon/Icon';
+import Badge from '../Badge/Badge';
 import NotificationItem from '../NotificationItem/NotificationItem';
 import { useNotifications } from '../../context/NotificationContext';
 import { useUser } from '../../context/UserContext';
@@ -17,8 +18,10 @@ import './Navbar.css';
 function Navbar({ onMenuToggle, sidebarOpen }) {
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
-  const dropdownRef = useRef(null);
-  const { user } = useUser();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const notifDropdownRef = useRef(null);
+  const profileDropdownRef = useRef(null);
+  const { user, logout, getRoleDashboard } = useUser();
 
   const {
     notifications,
@@ -28,11 +31,14 @@ function Navbar({ onMenuToggle, sidebarOpen }) {
     clearNotification,
   } = useNotifications();
 
-  // Close dropdown on click outside
+  // Close dropdowns on click outside
   useEffect(() => {
     function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (notifDropdownRef.current && !notifDropdownRef.current.contains(event.target)) {
         setNotifOpen(false);
+      }
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target)) {
+        setProfileOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -44,8 +50,15 @@ function Navbar({ onMenuToggle, sidebarOpen }) {
     navigate('/notifications');
   };
 
+  const handleLogout = () => {
+    setProfileOpen(false);
+    logout();
+    navigate('/login');
+  };
+
   // Only show first 3 recent notifications in dropdown
   const recentNotifications = notifications.slice(0, 3);
+  const roleDashboardUrl = getRoleDashboard(user?.role);
 
   return (
     <header className="navbar" role="banner">
@@ -61,8 +74,13 @@ function Navbar({ onMenuToggle, sidebarOpen }) {
           <Icon name={sidebarOpen ? 'close' : 'menu'} size={22} />
         </button>
 
-        {/* Brand */}
-        <Link to="/" className="navbar__brand" aria-label="Capacity Connect — Home">
+        {/* Brand — Links directly to the user role's dashboard */}
+        <Link
+          to={roleDashboardUrl}
+          className="navbar__brand"
+          aria-label={`Capacity Connect — ${user?.role || 'User'} Dashboard`}
+          title={`Go to ${user?.role || 'User'} Dashboard`}
+        >
           <span className="navbar__brand-icon" aria-hidden="true">
             <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
               <rect width="32" height="32" rx="8" fill="var(--color-primary)" />
@@ -79,17 +97,19 @@ function Navbar({ onMenuToggle, sidebarOpen }) {
 
       <div className="navbar__right">
         {/* Notification bell */}
-        <div className="navbar__notif-wrapper" ref={dropdownRef}>
+        <div className="navbar__notif-wrapper" ref={notifDropdownRef}>
           <button
             type="button"
             className="navbar__icon-btn"
-            onClick={() => setNotifOpen((v) => !v)}
+            onClick={() => {
+              setNotifOpen((v) => !v);
+              setProfileOpen(false);
+            }}
             aria-label={`View notifications, ${unreadCount} unread`}
             aria-haspopup="true"
             aria-expanded={notifOpen}
           >
             <Icon name="bell" size={20} />
-            {/* Unread count badge */}
             {unreadCount > 0 && (
               <span className="navbar__notif-badge">{unreadCount}</span>
             )}
@@ -141,16 +161,98 @@ function Navbar({ onMenuToggle, sidebarOpen }) {
           )}
         </div>
 
-        {/* Profile area as a Link */}
-        <Link to="/profile" className="navbar__profile" aria-label="View user profile">
-          <Avatar
-            size="sm"
-            name={user.name}
-            src={user.avatarUrl}
-            status="online"
-          />
-          <span className="navbar__user-name">{user.name}</span>
-        </Link>
+        {/* User Profile Dropdown Menu */}
+        <div className="navbar__profile-wrapper" ref={profileDropdownRef}>
+          <button
+            type="button"
+            className="navbar__profile-btn"
+            onClick={() => {
+              setProfileOpen((v) => !v);
+              setNotifOpen(false);
+            }}
+            aria-label="Open user menu"
+            aria-haspopup="true"
+            aria-expanded={profileOpen}
+          >
+            <Avatar
+              size="sm"
+              name={user.name}
+              src={user.avatarUrl}
+              status="online"
+            />
+            <span className="navbar__user-name">{user.name}</span>
+            <Icon name="chevronDown" size={14} className="navbar__profile-chevron" />
+          </button>
+
+          {profileOpen && (
+            <div className="navbar__profile-dropdown" role="menu" aria-label="User menu">
+              <div className="navbar__profile-dropdown-header">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                  <span className="navbar__profile-name">{user.name}</span>
+                  <Badge variant="primary" size="sm">{user.role}</Badge>
+                </div>
+                <span className="navbar__profile-email">{user.email}</span>
+                <span className="navbar__profile-dept">{user.department}</span>
+              </div>
+
+              <div className="navbar__profile-dropdown-body">
+                <Link
+                  to={roleDashboardUrl}
+                  className="navbar__profile-item"
+                  onClick={() => setProfileOpen(false)}
+                  role="menuitem"
+                >
+                  <Icon name="dashboard" size={16} />
+                  <span>My Dashboard ({user.role})</span>
+                </Link>
+
+                <Link
+                  to="/profile"
+                  className="navbar__profile-item"
+                  onClick={() => setProfileOpen(false)}
+                  role="menuitem"
+                >
+                  <Icon name="profile" size={16} />
+                  <span>Profile & Qualifications</span>
+                </Link>
+
+                <Link
+                  to="/settings"
+                  className="navbar__profile-item"
+                  onClick={() => setProfileOpen(false)}
+                  role="menuitem"
+                >
+                  <Icon name="settings" size={16} />
+                  <span>Account Settings</span>
+                </Link>
+
+                <div className="navbar__profile-divider" />
+
+                <button
+                  type="button"
+                  className="navbar__profile-item navbar__profile-item--logout"
+                  onClick={handleLogout}
+                  role="menuitem"
+                >
+                  <Icon name="logout" size={16} />
+                  <span>Sign Out / Logout</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Quick One-Click Logout Action Button */}
+        <button
+          type="button"
+          className="navbar__logout-btn"
+          onClick={handleLogout}
+          aria-label="Logout"
+          title="Sign Out / Logout"
+        >
+          <Icon name="logout" size={18} />
+          <span className="navbar__logout-text">Logout</span>
+        </button>
       </div>
     </header>
   );

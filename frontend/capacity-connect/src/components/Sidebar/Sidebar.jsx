@@ -57,7 +57,7 @@ const ROLES = ['Learner', 'Trainer', 'Admin'];
  *  - onClose:  function — called when overlay or close btn is clicked (mobile)
  */
 function Sidebar({ isOpen, onClose }) {
-  const { user, switchRole } = useUser();
+  const { user, switchRole, logout } = useUser();
   const navigate = useNavigate();
 
   // Normalize user.role to 'Learner' | 'Trainer' | 'Admin'
@@ -84,6 +84,12 @@ function Sidebar({ isOpen, onClose }) {
     const targetPath = switchRole(roleName);
     if (onClose) onClose();
     navigate(targetPath);
+  };
+
+  const handleLogout = () => {
+    if (onClose) onClose();
+    logout();
+    navigate('/login');
   };
 
   return (
@@ -228,6 +234,18 @@ function Sidebar({ isOpen, onClose }) {
                   </NavLink>
                 </li>
               ))}
+              <li>
+                <button
+                  type="button"
+                  className="sidebar__link sidebar__link--logout"
+                  onClick={handleLogout}
+                  aria-label="Sign Out / Logout"
+                  title="Sign Out / Logout"
+                >
+                  <Icon name="logout" size={20} />
+                  <span className="sidebar__link-label">Logout</span>
+                </button>
+              </li>
             </ul>
           </nav>
         </div>

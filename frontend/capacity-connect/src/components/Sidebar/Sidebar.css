@@ -116,6 +116,23 @@
   text-overflow: ellipsis;
 }
 
+/* Logout button in sidebar */
+.sidebar__link--logout {
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: var(--color-danger);
+  transition: all var(--transition-fast);
+}
+
+.sidebar__link--logout:hover {
+  background-color: #FEF2F2;
+  color: var(--color-danger-dark, #DC2626);
+}
+
 /* ── Mobile overlay ─────────────────────────────────── */
 .sidebar__overlay {
   display: none;
