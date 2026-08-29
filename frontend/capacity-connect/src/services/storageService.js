@@ -19,6 +19,66 @@ const COURSES_KEY     = 'cc_courses';
 const TRAININGS_KEY   = 'cc_trainings';
 const ASSESSMENTS_KEY = 'cc_assessments';
 const ENROLLMENTS_KEY = 'cc_learner_enrollments';
+const FEEDBACK_KEY    = 'cc_course_feedback';
+const LIBRARY_KEY     = 'cc_trainer_library';
+const HOMEPAGE_ANNOUNCEMENTS_KEY = 'cc_homepage_announcements';
+
+// Default initial resources in the Trainer Library
+const INITIAL_LIBRARY_RESOURCES = [
+  {
+    id: 'lib-1',
+    title: 'Recorded Masterclass: Principles of Digital Governance & AI',
+    type: 'Recorded Lecture',
+    format: 'Video (48 mins)',
+    course: 'Digital Governance',
+    trainerName: 'Sarah Williams',
+    uploadedAt: '2 days ago',
+    url: 'https://capacityconnect.gov.in/resources/video-lecture-dg-101.mp4',
+    description: 'A deep-dive video lecture covering citizen-centric portal architectures, data privacy acts, and API integration standards.',
+  },
+  {
+    id: 'lib-2',
+    title: 'Presentation Slides: Administrative Ethics & Public Accountability',
+    type: 'Presentation',
+    format: 'PDF Deck (34 Slides)',
+    course: 'Leadership Fundamentals',
+    trainerName: 'Sarah Williams',
+    uploadedAt: '3 days ago',
+    url: 'https://capacityconnect.gov.in/resources/ethics-presentation.pdf',
+    description: 'Executive presentation deck explaining conflict of interest resolutions, transparency guidelines, and case study frameworks.',
+  },
+  {
+    id: 'lib-3',
+    title: 'Comprehensive Study Guide: Public Procurement & Financial Audits',
+    type: 'Study Material',
+    format: 'Document (PDF, 42 pages)',
+    course: 'Public Policy & Law',
+    trainerName: 'Dr. Rajesh Varma',
+    uploadedAt: '1 week ago',
+    url: 'https://capacityconnect.gov.in/resources/procurement-guide.pdf',
+    description: 'Detailed reading material on tender evaluation algorithms, statutory compliance, and vigilance compliance metrics.',
+  },
+];
+
+// Default Homepage Announcements
+const INITIAL_HOMEPAGE_ANNOUNCEMENTS = [
+  {
+    id: 'ann-1',
+    title: 'National Digital Capacity Building Initiative 2026 Live',
+    content: 'All central and state government department officers can now enroll in verified competency programs and receive accredited digital certificates.',
+    priority: 'High',
+    date: 'August 28, 2026',
+    author: 'Administrator Office',
+  },
+  {
+    id: 'ann-2',
+    title: 'New Executive Leadership Cohort Announced',
+    content: 'Registrations are now open for the Q4 Strategic Leadership & Public Policy cohort. Mentored by accredited institutional trainers.',
+    priority: 'Medium',
+    date: 'August 26, 2026',
+    author: 'National Capacity Building Commission',
+  },
+];
 
 // ── Demo Credential Constants ─────────────────────────────────
 export const DEMO_CREDENTIALS = {
@@ -85,6 +145,15 @@ export function initStorage() {
   if (!localStorage.getItem(ENROLLMENTS_KEY)) {
     writeJson(ENROLLMENTS_KEY, {});
   }
+  if (!localStorage.getItem(LIBRARY_KEY)) {
+    writeJson(LIBRARY_KEY, INITIAL_LIBRARY_RESOURCES);
+  }
+  if (!localStorage.getItem(FEEDBACK_KEY)) {
+    writeJson(FEEDBACK_KEY, []);
+  }
+  if (!localStorage.getItem(HOMEPAGE_ANNOUNCEMENTS_KEY)) {
+    writeJson(HOMEPAGE_ANNOUNCEMENTS_KEY, INITIAL_HOMEPAGE_ANNOUNCEMENTS);
+  }
 }
 
 // Ensure storage is initialized on script load
@@ -102,6 +171,16 @@ export function normalizeUserProfile(rawUser) {
     subtitle: rawUser.subtitle || (isTrainer
       ? 'Manage your custom courses, monitor cohorts, and evaluate assignments.'
       : 'Explore courses published by your trainers to build your skills.'),
+    qualifications: rawUser.qualifications || (isTrainer
+      ? 'Ph.D. in Public Administration, National Governance Institute'
+      : 'Bachelor of Arts in Political Science & Governance, Delhi University'),
+    workExperience: rawUser.workExperience || (isTrainer
+      ? '8 years Senior Training Consultant, Civil Services Capacity Academy'
+      : '3 years Assistant Administrative Officer, Ministry of Personnel'),
+    interests: rawUser.interests || (isTrainer
+      ? 'Executive Leadership, Strategic Communication, Policy Analysis'
+      : 'Digital Governance, Public Policy, Data-Driven Decision Making'),
+    status: rawUser.status || 'Active',
     ...rawUser,
     skills: Array.isArray(rawUser.skills)
       ? rawUser.skills
@@ -124,9 +203,9 @@ export function getUsers() {
 }
 
 /**
- * Register a new custom user (Learner or Trainer only — Admin cannot sign up)
+ * Register a new custom user (Learner/Trainee or Trainer only — Admin cannot sign up)
  */
-export function registerUser({ name, email, password, role, department }) {
+export function registerUser({ name, email, password, role, department, qualifications, workExperience, interests }) {
   initStorage();
   const normalizedEmail = (email || '').trim().toLowerCase();
   const normalizedRole  = (role || 'learner').toLowerCase();
@@ -164,6 +243,10 @@ export function registerUser({ name, email, password, role, department }) {
       : 'Explore courses published by your trainers to build your skills.',
     avatarUrl: null,
     phone: '+91 98765 00000',
+    qualifications: qualifications || (isTrainer ? 'M.A. in Public Policy' : 'B.A. in Public Administration'),
+    workExperience: workExperience || (isTrainer ? '5+ years Training Specialist' : '2 years Civil Service Analyst'),
+    interests: interests || 'Digital Governance, Public Administration, Leadership',
+    status: 'Active',
     skills: isTrainer ? [
       { id: 'sk-1', name: 'Curriculum Design & Pedagogy', score: 92, level: 'Advanced' },
       { id: 'sk-2', name: 'Public Sector Governance', score: 88, level: 'Advanced' },
@@ -538,3 +621,137 @@ export function getLearnerDashboardData(learnerUser) {
     trainings: mockUpcomingTrainings,
   };
 }
+
+// ── Course & Training Feedback (Trainee Requirement) ──────────
+export function getAllFeedback() {
+  initStorage();
+  return readJson(FEEDBACK_KEY, []);
+}
+
+export function submitCourseFeedback({ courseId, courseTitle, learnerName, rating, feedbackText, contentRelevance }) {
+  initStorage();
+  const all = getAllFeedback();
+  const newFeedback = {
+    id: `fb-${Date.now()}`,
+    courseId,
+    courseTitle: courseTitle || 'Course Feedback',
+    learnerName: learnerName || 'Anonymous Trainee',
+    rating: Number(rating) || 5,
+    contentRelevance: contentRelevance || 'Extremely Relevant',
+    feedbackText: feedbackText.trim(),
+    submittedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+  };
+  writeJson(FEEDBACK_KEY, [newFeedback, ...all]);
+  return newFeedback;
+}
+
+export function getCourseFeedback(courseId) {
+  const all = getAllFeedback();
+  return courseId ? all.filter((f) => f.courseId === courseId) : all;
+}
+
+// ── Trainer Resource Library (Trainer Upload & Trainee Access) ─
+export function getTrainerLibrary() {
+  initStorage();
+  return readJson(LIBRARY_KEY, INITIAL_LIBRARY_RESOURCES);
+}
+
+export function addTrainerLibraryResource(resourceData, trainerUser) {
+  initStorage();
+  const all = getTrainerLibrary();
+  const newResource = {
+    id: `lib-${Date.now()}`,
+    title: resourceData.title.trim(),
+    type: resourceData.type || 'Recorded Lecture',
+    format: resourceData.format || 'Video (MP4)',
+    course: resourceData.course || 'Core Skills',
+    trainerName: trainerUser?.name || 'Lead Trainer',
+    uploadedAt: 'Just now',
+    url: resourceData.url || 'https://capacityconnect.gov.in/resources/sample.pdf',
+    description: (resourceData.description || '').trim() || 'Instructional material uploaded by course trainer for trainee reference.',
+  };
+  writeJson(LIBRARY_KEY, [newResource, ...all]);
+  return newResource;
+}
+
+// ── Homepage Announcements (Admin Publishing) ─────────────────
+export function getHomepageAnnouncements() {
+  initStorage();
+  return readJson(HOMEPAGE_ANNOUNCEMENTS_KEY, INITIAL_HOMEPAGE_ANNOUNCEMENTS);
+}
+
+export function publishHomepageAnnouncement({ title, content, priority, author }) {
+  initStorage();
+  const all = getHomepageAnnouncements();
+  const newAnn = {
+    id: `ann-${Date.now()}`,
+    title: title.trim(),
+    content: content.trim(),
+    priority: priority || 'Medium',
+    date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+    author: author || 'Platform Administrator',
+  };
+  writeJson(HOMEPAGE_ANNOUNCEMENTS_KEY, [newAnn, ...all]);
+  return newAnn;
+}
+
+// ── User Approval & Role Management (Admin Requirement) ────────
+export function getPlatformUsers() {
+  initStorage();
+  const customUsers = getUsers();
+  // Return custom users and demo users
+  return customUsers;
+}
+
+export function approveUser(userId) {
+  const users = getUsers();
+  const updated = users.map((u) => (u.id === userId ? { ...u, status: 'Active' } : u));
+  writeJson(USERS_KEY, updated);
+}
+
+export function updateUserRole(userId, newRole) {
+  const users = getUsers();
+  const updated = users.map((u) => (u.id === userId ? { ...u, role: newRole } : u));
+  writeJson(USERS_KEY, updated);
+}
+
+// ── Competency Mapping for Suitable Trainer Identification ─────
+export const TRAINER_COMPETENCY_MAPPING = [
+  {
+    subject: 'Leadership & Strategic Governance',
+    trainers: [
+      { name: 'Sarah Williams', rating: 4.9, experience: '8 yrs', department: 'Leadership Academy', available: true },
+      { name: 'Dr. Rajesh Varma', rating: 4.8, experience: '12 yrs', department: 'Public Policy', available: true },
+    ],
+  },
+  {
+    subject: 'Digital Transformation & AI in Public Service',
+    trainers: [
+      { name: 'Priya Nair', rating: 4.9, experience: '6 yrs', department: 'Digital India Mission', available: true },
+      { name: 'Ananya Sharma', rating: 4.7, experience: '7 yrs', department: 'Urban Digital Lab', available: false },
+    ],
+  },
+  {
+    subject: 'Public Financial Management & Budget Audits',
+    trainers: [
+      { name: 'Dr. Rajesh Varma', rating: 4.9, experience: '12 yrs', department: 'Finance Division', available: true },
+      { name: 'Vikram Mehta', rating: 4.6, experience: '5 yrs', department: 'Audit Bureau', available: true },
+    ],
+  },
+  {
+    subject: 'Citizen Stakeholder Communication & Reporting',
+    trainers: [
+      { name: 'Sarah Williams', rating: 4.9, experience: '8 yrs', department: 'Public Relations', available: true },
+      { name: 'Priya Nair', rating: 4.7, experience: '6 yrs', department: 'Citizen Outreach', available: true },
+    ],
+  },
+];
+
+export function getSuitableTrainersForCompetency(competencyName) {
+  const match = TRAINER_COMPETENCY_MAPPING.find(
+    (m) => m.subject.toLowerCase().includes((competencyName || '').toLowerCase()) ||
+           (competencyName || '').toLowerCase().includes(m.subject.toLowerCase())
+  );
+  return match ? match.trainers : TRAINER_COMPETENCY_MAPPING[0].trainers;
+}
+

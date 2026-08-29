@@ -13,6 +13,7 @@
 
 import PublicNavbar        from '../components/PublicNavbar/PublicNavbar';
 import HeroSection         from './landing/HeroSection';
+import HomeAnnouncementsSection from './landing/HomeAnnouncementsSection';
 import AboutSection        from './landing/AboutSection';
 import FeaturesSection     from './landing/FeaturesSection';
 import HowItWorksSection   from './landing/HowItWorksSection';
@@ -25,6 +26,7 @@ function LandingPage() {
       <PublicNavbar />
       <main id="main-content">
         <HeroSection />
+        <HomeAnnouncementsSection />
         <AboutSection />
         <FeaturesSection />
         <HowItWorksSection />

@@ -36,6 +36,9 @@ function ProfilePage() {
     phone: profile.phone || '+91 98765 00000',
     department: profile.department || 'Public Administration',
     organization: profile.organization || 'Capacity Connect Portal',
+    qualifications: profile.qualifications || 'Bachelor of Arts in Public Governance & Administration',
+    workExperience: profile.workExperience || '3 years Public Policy Analyst & Civil Service Administration',
+    interests: profile.interests || 'Digital Governance, Public Finance, Policy Formulation, Leadership',
   });
 
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -63,6 +66,9 @@ function ProfilePage() {
       phone: profile.phone || '+91 98765 00000',
       department: profile.department || 'Public Administration',
       organization: profile.organization || 'Capacity Connect Portal',
+      qualifications: profile.qualifications || 'Bachelor of Arts in Public Governance & Administration',
+      workExperience: profile.workExperience || '3 years Public Policy Analyst & Civil Service Administration',
+      interests: profile.interests || 'Digital Governance, Public Finance, Policy Formulation, Leadership',
     });
     setSaveSuccess(false);
     setEditModalOpen(true);
@@ -81,6 +87,9 @@ function ProfilePage() {
       phone: formFields.phone,
       department: formFields.department,
       organization: formFields.organization,
+      qualifications: formFields.qualifications,
+      workExperience: formFields.workExperience,
+      interests: formFields.interests,
     });
     setSaveSuccess(true);
     setTimeout(() => {
@@ -178,6 +187,18 @@ function ProfilePage() {
               <span className="profile-info-item__value">
                 <Badge variant={isTrainer ? 'secondary' : 'primary'}>{profile.role || 'Learner'}</Badge>
               </span>
+            </div>
+            <div className="profile-info-item" style={{ gridColumn: '1 / -1' }}>
+              <span className="profile-info-item__label">🎓 Academic Qualifications</span>
+              <span className="profile-info-item__value" style={{ fontWeight: 600 }}>{profile.qualifications || 'Bachelor of Arts in Public Governance & Administration'}</span>
+            </div>
+            <div className="profile-info-item" style={{ gridColumn: '1 / -1' }}>
+              <span className="profile-info-item__label">💼 Work Experience</span>
+              <span className="profile-info-item__value">{profile.workExperience || '3 years Public Policy Analyst & Civil Service Administration'}</span>
+            </div>
+            <div className="profile-info-item" style={{ gridColumn: '1 / -1' }}>
+              <span className="profile-info-item__label">🎯 Professional Interests & Focus Areas</span>
+              <span className="profile-info-item__value" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>{profile.interests || 'Digital Governance, Public Finance, Policy Formulation, Leadership'}</span>
             </div>
           </div>
         </section>
@@ -412,6 +433,45 @@ function ProfilePage() {
               name="organization"
               value={formFields.organization}
               onChange={handleFormChange}
+              className="profile-edit-input"
+            />
+          </div>
+
+          <div className="profile-edit-field">
+            <label htmlFor="qualifications" className="profile-edit-label">Academic Qualifications & Degrees</label>
+            <input
+              type="text"
+              id="qualifications"
+              name="qualifications"
+              value={formFields.qualifications}
+              onChange={handleFormChange}
+              placeholder="e.g. Master of Public Administration, B.A. Political Science"
+              className="profile-edit-input"
+            />
+          </div>
+
+          <div className="profile-edit-field">
+            <label htmlFor="workExperience" className="profile-edit-label">Work Experience</label>
+            <input
+              type="text"
+              id="workExperience"
+              name="workExperience"
+              value={formFields.workExperience}
+              onChange={handleFormChange}
+              placeholder="e.g. 4 years Administrative Officer, Ministry of Governance"
+              className="profile-edit-input"
+            />
+          </div>
+
+          <div className="profile-edit-field">
+            <label htmlFor="interests" className="profile-edit-label">Professional Interests & Learning Goals</label>
+            <input
+              type="text"
+              id="interests"
+              name="interests"
+              value={formFields.interests}
+              onChange={handleFormChange}
+              placeholder="e.g. Digital Transformation, Policy Analysis, Leadership"
               className="profile-edit-input"
             />
           </div>

@@ -6,6 +6,7 @@ import {
   filterCompetencies,
   LEVELS,
 } from '../data/competencyData';
+import { TRAINER_COMPETENCY_MAPPING } from '../services/storageService';
 import { PageHeader, Button, Badge, ProgressBar, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
 import './CompetencyPage.css';
@@ -220,15 +221,46 @@ function CompetencyPage() {
   const [filter, setFilter]       = useState('all');
   const [selected, setSelected]   = useState(null);
   const [assessModal, setAssessModal] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
 
   const filtered = filterCompetencies(competencies, filter);
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(''), 3500);
+  };
 
   const handleCardClick = (comp) => {
     setSelected((prev) => (prev?.id === comp.id ? null : comp));
   };
 
+  const handleNominateTrainer = (trainerName, subject) => {
+    showToast(`Trainer "${trainerName}" has been successfully nominated for "${subject}" cohort!`);
+  };
+
   return (
     <div className="competency-page">
+      {toastMessage && (
+        <div style={{
+          position: 'fixed',
+          bottom: 'var(--space-6)',
+          right: 'var(--space-6)',
+          background: 'var(--color-gray-900)',
+          color: '#fff',
+          padding: 'var(--space-3) var(--space-5)',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--shadow-xl)',
+          fontSize: 'var(--font-size-sm)',
+          fontWeight: 500,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 'var(--space-3)',
+          zIndex: 9999,
+        }}>
+          <Icon name="check" size={16} />
+          <span>{toastMessage}</span>
+        </div>
+      )}
       <PageHeader
         title="Competency Management"
         description="Track your professional competencies, identify skill gaps, and access targeted development resources."
@@ -297,6 +329,61 @@ function CompetencyPage() {
 
       {/* ── Detail Panel ───────────────────────────── */}
       <CompetencyDetail comp={selected} onClose={() => setSelected(null)} />
+
+      {/* ── Competency Mapping for Identifying Suitable Trainers ── */}
+      <section style={{ marginTop: 'var(--space-8)', background: 'var(--color-bg-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-xl)', padding: 'var(--space-6)', boxShadow: 'var(--shadow-xs)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <Icon name="training" size={22} />
+              <h2 style={{ margin: 0, fontSize: 'var(--font-size-lg)', fontWeight: 700 }}>
+                Competency Mapping & Suitable Trainer Identification
+              </h2>
+            </div>
+            <p style={{ margin: '4px 0 0', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+              Identifies qualified, accredited trainers across specialized disciplines based on institutional competency gaps.
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'var(--space-4)' }}>
+          {TRAINER_COMPETENCY_MAPPING.map((mapItem) => (
+            <div key={mapItem.subject} style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-4)', background: 'var(--color-bg-subtle)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-3)' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-primary)', letterSpacing: '0.05em' }}>
+                  Target Discipline
+                </span>
+                <Badge variant="primary" size="sm">Mapped</Badge>
+              </div>
+
+              <h4 style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--font-size-sm)', fontWeight: 700 }}>
+                {mapItem.subject}
+              </h4>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                {mapItem.trainers.map((t) => (
+                  <div key={t.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--color-bg-surface)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                    <div>
+                      <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600 }}>{t.name}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                        ⭐ {t.rating} · {t.experience} exp · {t.department}
+                      </div>
+                    </div>
+                    <Button
+                      variant={t.available ? 'primary' : 'outline'}
+                      size="sm"
+                      disabled={!t.available}
+                      onClick={() => handleNominateTrainer(t.name, mapItem.subject)}
+                    >
+                      {t.available ? 'Nominate' : 'Engaged'}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* ── Assessment Modal ────────────────────────── */}
       <Modal

@@ -16,6 +16,7 @@ import {
   addAssessment,
   getTrainerCourses,
   getAllTrainings,
+  addTrainerLibraryResource,
 } from '../services/storageService';
 import { PageHeader, Button, Badge, ProgressBar, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
@@ -72,8 +73,42 @@ function TrainerDashboardPage() {
   });
 
   const [newSession, setNewSession]   = useState({ title: '', date: '', time: '10:00 AM - 12:00 PM', mode: 'Online (MS Teams)', maxParticipants: 30, location: 'Virtual Room 1' });
-  const [newAssessment, setNewAssessment] = useState({ title: '', course: 'Leadership Fundamentals', questions: 10, duration: 20, passingScore: 70 });
+  const [newAssessment, setNewAssessment] = useState({
+    title: '',
+    course: 'Leadership Fundamentals',
+    questions: 10,
+    duration: 20,
+    passingScore: 70,
+    dueDate: '2026-09-15',
+    format: 'MCQ Questionnaire',
+  });
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', recipients: 'All Enrolled Learners' });
+
+  // ── Trainer Library Upload State ──
+  const [newResource, setNewResource] = useState({
+    title: '',
+    type: 'Recorded Lecture',
+    format: 'Video (45 mins)',
+    course: 'Strategic Leadership & Governance',
+    url: 'https://capacityconnect.gov.in/resources/lecture-session.mp4',
+    description: '',
+  });
+
+  const handleUploadResource = (e) => {
+    e.preventDefault();
+    if (!newResource.title.trim()) return;
+    addTrainerLibraryResource(newResource, user);
+    setActiveModal(null);
+    setNewResource({
+      title: '',
+      type: 'Recorded Lecture',
+      format: 'Video (45 mins)',
+      course: 'Strategic Leadership & Governance',
+      url: 'https://capacityconnect.gov.in/resources/lecture-session.mp4',
+      description: '',
+    });
+    showToast(`"${newResource.title}" uploaded to Trainee Resource Library!`);
+  };
 
   // ── Module Setup Handlers for Course Creation ──
   const handleModuleCountChange = (count) => {
@@ -302,6 +337,9 @@ function TrainerDashboardPage() {
           </button>
           <button className="trainer-action-btn" onClick={() => setActiveModal('assessment')}>
             + Add Assessment
+          </button>
+          <button className="trainer-action-btn" onClick={() => setActiveModal('resource')}>
+            + Upload Material
           </button>
         </div>
       </div>
@@ -890,37 +928,68 @@ function TrainerDashboardPage() {
         </form>
       </Modal>
 
-      {/* ── MODAL: Create Assessment ──────────────────── */}
-      <Modal isOpen={activeModal === 'assessment'} onClose={() => setActiveModal(null)} title="Create Cohort Assessment" size="md">
+      {/* ── MODAL: Create Assessment / Questionnaire with Deadline ── */}
+      <Modal isOpen={activeModal === 'assessment'} onClose={() => setActiveModal(null)} title="Create Cohort Questionnaire / Assessment" size="md">
         <form onSubmit={handleCreateAssessment} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
           <div>
             <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
-              Assessment Title *
+              Questionnaire Title <span style={{ color: 'var(--color-danger)' }}>*</span>
             </label>
             <input
               required
-              placeholder="e.g. Leadership Strategy Capstone Quiz"
+              placeholder="e.g. Leadership Strategy & Policy Evaluation Questionnaire"
               value={newAssessment.title}
               onChange={(e) => setNewAssessment({ ...newAssessment, title: e.target.value })}
               style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
             />
           </div>
-          <div>
-            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
-              Associated Course
-            </label>
-            <select
-              value={newAssessment.course}
-              onChange={(e) => setNewAssessment({ ...newAssessment, course: e.target.value })}
-              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
-            >
-              {courses.map((c) => <option key={c.id}>{c.title}</option>)}
-            </select>
-          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
             <div>
               <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
-                Duration (minutes)
+                Associated Course
+              </label>
+              <select
+                value={newAssessment.course}
+                onChange={(e) => setNewAssessment({ ...newAssessment, course: e.target.value })}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              >
+                {courses.map((c) => <option key={c.id}>{c.title}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Questionnaire Format
+              </label>
+              <select
+                value={newAssessment.format}
+                onChange={(e) => setNewAssessment({ ...newAssessment, format: e.target.value })}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              >
+                <option>MCQ Questionnaire</option>
+                <option>Subjective Case Review</option>
+                <option>Practical Policy Exercise</option>
+              </select>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-3)' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Questions Count
+              </label>
+              <input
+                type="number"
+                min="5"
+                max="50"
+                value={newAssessment.questions}
+                onChange={(e) => setNewAssessment({ ...newAssessment, questions: e.target.value })}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Duration (min)
               </label>
               <input
                 type="number"
@@ -941,9 +1010,115 @@ function TrainerDashboardPage() {
               />
             </div>
           </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+              Submission Deadline / Due Date <span style={{ color: 'var(--color-danger)' }}>*</span>
+            </label>
+            <input
+              type="date"
+              required
+              value={newAssessment.dueDate}
+              onChange={(e) => setNewAssessment({ ...newAssessment, dueDate: e.target.value })}
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+            />
+          </div>
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
             <Button variant="outline" size="sm" type="button" onClick={() => setActiveModal(null)}>Cancel</Button>
-            <Button variant="primary" size="sm" type="submit">Add to Assessment Bank</Button>
+            <Button variant="primary" size="sm" type="submit">Publish Questionnaire with Deadline</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ── MODAL: Upload to Trainer Library ────────────── */}
+      <Modal isOpen={activeModal === 'resource'} onClose={() => setActiveModal(null)} title="Upload Study Material to Trainer Library" size="md">
+        <form onSubmit={handleUploadResource} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+              Material Title <span style={{ color: 'var(--color-danger)' }}>*</span>
+            </label>
+            <input
+              required
+              placeholder="e.g. Masterclass: Public Administration Case Studies"
+              value={newResource.title}
+              onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Material Type
+              </label>
+              <select
+                value={newResource.type}
+                onChange={(e) => {
+                  const type = e.target.value;
+                  const format = type === 'Recorded Lecture' ? 'Video (MP4)' : type === 'Presentation' ? 'PDF Slides' : 'Document (PDF)';
+                  setNewResource({ ...newResource, type, format });
+                }}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              >
+                <option>Recorded Lecture</option>
+                <option>Presentation</option>
+                <option>Study Material</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Format / File Info
+              </label>
+              <input
+                value={newResource.format}
+                onChange={(e) => setNewResource({ ...newResource, format: e.target.value })}
+                placeholder="e.g. Video (45 mins) or PDF"
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+              Related Course
+            </label>
+            <input
+              value={newResource.course}
+              onChange={(e) => setNewResource({ ...newResource, course: e.target.value })}
+              placeholder="e.g. Leadership Fundamentals"
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+              Resource URL / File Link
+            </label>
+            <input
+              value={newResource.url}
+              onChange={(e) => setNewResource({ ...newResource, url: e.target.value })}
+              placeholder="https://capacityconnect.gov.in/resources/sample.pdf"
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+              Overview / Key Takeaways for Trainees
+            </label>
+            <textarea
+              rows={2}
+              value={newResource.description}
+              onChange={(e) => setNewResource({ ...newResource, description: e.target.value })}
+              placeholder="Provide a summary of what trainees will learn from this lecture/deck/guide..."
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', resize: 'vertical' }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+            <Button variant="outline" size="sm" type="button" onClick={() => setActiveModal(null)}>Cancel</Button>
+            <Button variant="primary" size="sm" type="submit">Upload to Trainee Library</Button>
           </div>
         </form>
       </Modal>

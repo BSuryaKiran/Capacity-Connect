@@ -10,6 +10,7 @@ import {
   systemAuditLog as initialAuditLog,
 } from '../data/adminData';
 import { useUser } from '../context/UserContext';
+import { publishHomepageAnnouncement } from '../services/storageService';
 import { PageHeader, Button, Badge, ProgressBar, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
 import './AdminDashboardPage.css';
@@ -76,9 +77,15 @@ function AdminDashboardPage() {
       type: 'training',
     };
     setAuditLogs([newLog, ...auditLogs]);
+    publishHomepageAnnouncement({
+      title: broadcastMsg.title,
+      content: broadcastMsg.title,
+      priority: broadcastMsg.severity === 'Critical Action Required' ? 'High' : 'Medium',
+      author: `${user?.name || 'Administrator'} (Admin)`,
+    });
     setActiveModal(null);
     setBroadcastMsg({ title: '', severity: 'Notice', target: 'All Departments (14)' });
-    showToast('Platform-wide notification broadcasted successfully!');
+    showToast('Notification published live to portal Homepage and broadcasted!');
   };
 
   const priorityVariant = { High: 'danger', Medium: 'warning', Low: 'neutral' };
