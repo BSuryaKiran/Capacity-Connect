@@ -10,7 +10,7 @@ import {
   systemAuditLog as initialAuditLog,
 } from '../data/adminData';
 import { useUser } from '../context/UserContext';
-import { publishHomepageAnnouncement } from '../services/storageService';
+import { publishHomepageAnnouncement, getAllAssessmentResults } from '../services/storageService';
 import { PageHeader, Button, Badge, ProgressBar, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
 import './AdminDashboardPage.css';
@@ -23,6 +23,8 @@ function AdminDashboardPage() {
   const [analyticsTab, setAnalyticsTab] = useState('Department Comparison'); // 'Department Comparison' | 'Monthly Trends' | 'Key Metrics'
   const [skillGaps, setSkillGaps]       = useState(initialSkillGaps);
   const [auditLogs, setAuditLogs]       = useState(initialAuditLog);
+  const [quizResults, setQuizResults]   = useState(() => getAllAssessmentResults());
+  const [selectedAdminResult, setSelectedAdminResult] = useState(null);
   const [activeModal, setActiveModal]   = useState(null); // 'intervention' | 'broadcast' | 'report' | 'program'
   const [selectedGap, setSelectedGap]   = useState(null);
   const [selectedProgram, setSelectedProgram] = useState(null);
@@ -478,6 +480,70 @@ function AdminDashboardPage() {
         </div>
       </div>
 
+      {/* ── Institutional Quiz & Assessment Results Panel ──────── */}
+      <div className="admin-panel" style={{ marginTop: 'var(--space-6)' }}>
+        <div className="admin-panel__header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <Icon name="assessment" size={18} />
+            <h2 className="admin-panel__title">Institutional Quiz & Knowledge Assessment Results</h2>
+          </div>
+          <Badge variant="primary" size="sm">{quizResults.length} Submissions Logged</Badge>
+        </div>
+
+        <div className="admin-panel__body">
+          <p style={{ margin: '0 0 var(--space-4)', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
+            Real-time trainee evaluation scores, passing outcomes, and question-by-question audit logs across all trainer-led quizzes.
+          </p>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--font-size-sm)' }}>
+              <thead>
+                <tr style={{ borderBottom: '2px solid var(--color-border)', textAlign: 'left', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-xs)' }}>
+                  <th style={{ padding: '8px 12px' }}>Trainee Name</th>
+                  <th style={{ padding: '8px 12px' }}>Quiz / Assessment</th>
+                  <th style={{ padding: '8px 12px' }}>Course</th>
+                  <th style={{ padding: '8px 12px' }}>Assigned Trainer</th>
+                  <th style={{ padding: '8px 12px' }}>Score</th>
+                  <th style={{ padding: '8px 12px' }}>Result</th>
+                  <th style={{ padding: '8px 12px' }}>Date</th>
+                  <th style={{ padding: '8px 12px' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {quizResults.map((qr) => (
+                  <tr key={qr.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600 }}>{qr.learnerName}</td>
+                    <td style={{ padding: '10px 12px' }}>{qr.assessmentTitle}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--color-text-muted)' }}>{qr.course}</td>
+                    <td style={{ padding: '10px 12px' }}>{qr.trainerName}</td>
+                    <td style={{ padding: '10px 12px' }}>
+                      <strong style={{ color: qr.passed ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                        {qr.score}%
+                      </strong>
+                    </td>
+                    <td style={{ padding: '10px 12px' }}>
+                      <Badge variant={qr.passed ? 'success' : 'danger'} size="sm">
+                        {qr.passed ? 'Passed' : 'Failed'}
+                      </Badge>
+                    </td>
+                    <td style={{ padding: '10px 12px', fontSize: '11px', color: 'var(--color-text-muted)' }}>{qr.submittedAt}</td>
+                    <td style={{ padding: '10px 12px' }}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedAdminResult(qr)}
+                      >
+                        Inspect Breakdown
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       {/* ── MODAL: Initiate Training Intervention ─────── */}
       <Modal isOpen={activeModal === 'intervention'} onClose={() => setActiveModal(null)} title={`Initiate Institutional Intervention — ${interventionPlan.competency}`} size="md">
         <form onSubmit={handleLaunchIntervention} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
@@ -653,6 +719,90 @@ function AdminDashboardPage() {
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <Button variant="primary" size="sm" onClick={() => setSelectedProgram(null)}>Close</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* ── MODAL: Admin Inspect Quiz Breakdown ────────── */}
+      <Modal
+        isOpen={!!selectedAdminResult}
+        onClose={() => setSelectedAdminResult(null)}
+        title={`Audit Review: ${selectedAdminResult?.assessmentTitle} — ${selectedAdminResult?.learnerName}`}
+        size="lg"
+      >
+        {selectedAdminResult && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '74vh', overflowY: 'auto', paddingRight: 4 }}>
+            <div style={{ background: 'var(--color-bg-subtle)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+              <div>
+                <h4 style={{ margin: 0, fontSize: 'var(--font-size-base)' }}>{selectedAdminResult.assessmentTitle}</h4>
+                <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginTop: 2 }}>
+                  Trainee: <strong>{selectedAdminResult.learnerName}</strong> ({selectedAdminResult.learnerEmail}) · Trainer: <strong>{selectedAdminResult.trainerName}</strong>
+                </div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '24px', fontWeight: 800, color: selectedAdminResult.passed ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                  {selectedAdminResult.score}%
+                </div>
+                <Badge variant={selectedAdminResult.passed ? 'success' : 'danger'} size="sm">
+                  {selectedAdminResult.passed ? `✓ Passed (Passing: ${selectedAdminResult.passingScore}%)` : '✗ Below Passing Score'}
+                </Badge>
+              </div>
+            </div>
+
+            <h4 style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--font-size-sm)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>
+              Question & Option Audit Trail ({selectedAdminResult.questionDetails?.length || 0} Questions)
+            </h4>
+
+            {(!selectedAdminResult.questionDetails || selectedAdminResult.questionDetails.length === 0) ? (
+              <div style={{ textAlign: 'center', padding: 'var(--space-6)', background: 'var(--color-bg-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' }}>
+                Trainee evaluation verified with score {selectedAdminResult.score}%.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                {selectedAdminResult.questionDetails.map((qd, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      border: '1px solid var(--color-border)',
+                      borderLeft: `4px solid ${qd.isCorrect ? 'var(--color-success)' : 'var(--color-danger)'}`,
+                      borderRadius: 'var(--radius-md)',
+                      padding: 'var(--space-3) var(--space-4)',
+                      background: 'var(--color-bg-surface)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
+                      <strong style={{ fontSize: 'var(--font-size-sm)' }}>
+                        Q{idx + 1}. {qd.question}
+                      </strong>
+                      <Badge variant={qd.isCorrect ? 'success' : 'danger'} size="sm">
+                        {qd.isCorrect ? 'Correct' : 'Incorrect'}
+                      </Badge>
+                    </div>
+
+                    <div style={{ fontSize: 'var(--font-size-xs)', display: 'flex', flexDirection: 'column', gap: 4, marginTop: 'var(--space-2)' }}>
+                      <div>
+                        <span style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Trainee Selected: </span>
+                        <span style={{ color: qd.isCorrect ? 'var(--color-success)' : 'var(--color-danger)', fontWeight: 600 }}>
+                          {(qd.learnerSelected || []).join('; ') || 'No answer'}
+                        </span>
+                      </div>
+                      {!qd.isCorrect && (
+                        <div>
+                          <span style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Correct Answer(s): </span>
+                          <span style={{ color: 'var(--color-success)', fontWeight: 600 }}>
+                            {(qd.correctAnswers || []).join('; ')}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+              <Button variant="primary" size="sm" onClick={() => setSelectedAdminResult(null)}>Close</Button>
             </div>
           </div>
         )}

@@ -11,17 +11,106 @@
 
 import { mockStats, mockOverallProgress, mockContinueCourses, mockUpcomingTrainings } from '../data/dashboardData';
 import { trainerCourses as initialTrainerCourses, upcomingTrainingSessions as initialTrainerSessions } from '../data/trainerData';
-import { assessments as initialAssessments } from '../data/assessmentData';
+import { assessments as initialAssessments, assessmentQuestions } from '../data/assessmentData';
 
 const USERS_KEY       = 'cc_users';
 const CURRENT_USER_KEY = 'cc_current_user';
 const COURSES_KEY     = 'cc_courses';
 const TRAININGS_KEY   = 'cc_trainings';
 const ASSESSMENTS_KEY = 'cc_assessments';
+const RESULTS_KEY     = 'cc_assessment_results';
 const ENROLLMENTS_KEY = 'cc_learner_enrollments';
 const FEEDBACK_KEY    = 'cc_course_feedback';
 const LIBRARY_KEY     = 'cc_trainer_library';
 const HOMEPAGE_ANNOUNCEMENTS_KEY = 'cc_homepage_announcements';
+
+// Default initial quiz results visible across Learner, Trainer, and Admin
+const INITIAL_ASSESSMENT_RESULTS = [
+  {
+    id: 'res-1',
+    assessmentId: 'asmnt-1',
+    assessmentTitle: 'Leadership Fundamentals Assessment',
+    course: 'Leadership Fundamentals',
+    learnerName: 'Alex Johnson',
+    learnerEmail: 'learner@capacityconnect.gov.in',
+    trainerName: 'Sarah Williams',
+    score: 80,
+    passingScore: 70,
+    passed: true,
+    totalQuestions: 5,
+    correctCount: 4,
+    submittedAt: 'Aug 29, 2026',
+    questionDetails: [
+      {
+        question: 'Which leadership style is most effective for a team of highly skilled experts?',
+        type: 'single',
+        learnerSelected: ['Delegative — empower team members to make decisions'],
+        correctAnswers: ['Delegative — empower team members to make decisions'],
+        isCorrect: true,
+      },
+      {
+        question: 'What is the primary purpose of a team vision statement?',
+        type: 'single',
+        learnerSelected: ['To align team members towards a shared future direction'],
+        correctAnswers: ['To align team members towards a shared future direction'],
+        isCorrect: true,
+      },
+      {
+        question: 'Which key competencies support conflict resolution in public administration?',
+        type: 'multiple',
+        learnerSelected: ['Active empathetic listening', 'Impartial statutory mediation'],
+        correctAnswers: ['Active empathetic listening', 'Impartial statutory mediation'],
+        isCorrect: true,
+      },
+      {
+        question: 'When managing a conflict between two team members, a leader should first:',
+        type: 'single',
+        learnerSelected: ['Listen to both parties separately before facilitating dialogue'],
+        correctAnswers: ['Listen to both parties separately before facilitating dialogue'],
+        isCorrect: true,
+      },
+      {
+        question: 'Which document establishes civil service code of conduct guidelines?',
+        type: 'single',
+        learnerSelected: ['Internal departmental memorandum'],
+        correctAnswers: ['Central Civil Services (Conduct) Rules'],
+        isCorrect: false,
+      },
+    ],
+  },
+  {
+    id: 'res-2',
+    assessmentId: 'asmnt-5',
+    assessmentTitle: 'Digital Governance Readiness Assessment',
+    course: 'Digital Transformation in Public Services',
+    learnerName: 'Priya Sharma',
+    learnerEmail: 'priya.sharma@gov.in',
+    trainerName: 'Priya Nair',
+    score: 92,
+    passingScore: 70,
+    passed: true,
+    totalQuestions: 5,
+    correctCount: 5,
+    submittedAt: 'Aug 28, 2026',
+    questionDetails: [],
+  },
+  {
+    id: 'res-3',
+    assessmentId: 'asmnt-3',
+    assessmentTitle: 'Project Management Competency Check',
+    course: 'Project Management Essentials',
+    learnerName: 'Rahul Verma',
+    learnerEmail: 'rahul.verma@gov.in',
+    trainerName: 'Sarah Williams',
+    score: 65,
+    passingScore: 70,
+    passed: false,
+    totalQuestions: 5,
+    correctCount: 3,
+    submittedAt: 'Aug 27, 2026',
+    questionDetails: [],
+  },
+];
 
 // Default initial resources in the Trainer Library
 const INITIAL_LIBRARY_RESOURCES = [
@@ -153,6 +242,9 @@ export function initStorage() {
   }
   if (!localStorage.getItem(HOMEPAGE_ANNOUNCEMENTS_KEY)) {
     writeJson(HOMEPAGE_ANNOUNCEMENTS_KEY, INITIAL_HOMEPAGE_ANNOUNCEMENTS);
+  }
+  if (!localStorage.getItem(RESULTS_KEY)) {
+    writeJson(RESULTS_KEY, INITIAL_ASSESSMENT_RESULTS);
   }
 }
 
@@ -511,24 +603,89 @@ export function getLearnerTrainings(learnerUser) {
 // ── Assessments & Assignments ─────────────────────────────────
 export function getAllAssessments() {
   initStorage();
-  return readJson(ASSESSMENTS_KEY, initialAssessments);
+  const all = readJson(ASSESSMENTS_KEY, initialAssessments);
+  return all.map((a) => {
+    const questionsList = Array.isArray(a.questions) && a.questions.length > 0
+      ? a.questions
+      : (assessmentQuestions[a.id] || []);
+    const count = questionsList.length || (typeof a.questions === 'number' ? a.questions : (a.questionsCount || 10));
+    return {
+      ...a,
+      questionsCount: count,
+      questions: questionsList,
+    };
+  });
+}
+
+export function getAssessmentById(id) {
+  const all = getAllAssessments();
+  const found = all.find((a) => a.id === id);
+  if (!found) return null;
+
+  // Retrieve and normalize question set
+  const rawQuestions = (found.questions && found.questions.length > 0)
+    ? found.questions
+    : (assessmentQuestions[id] || []);
+
+  const normalizedQuestions = rawQuestions.map((q, idx) => {
+    const isMulti = q.type === 'multiple' || (Array.isArray(q.correctIndices) && q.correctIndices.length > 1);
+    const correctIndices = Array.isArray(q.correctIndices)
+      ? q.correctIndices
+      : (q.correctIndex !== undefined ? [Number(q.correctIndex)] : [0]);
+
+    return {
+      id: q.id || `q-${idx + 1}`,
+      question: q.question || q.text || `Question ${idx + 1}`,
+      type: isMulti ? 'multiple' : 'single',
+      options: (q.options || []).map((opt) => (typeof opt === 'string' ? opt : opt.text)),
+      correctIndices,
+      explanation: q.explanation || '',
+    };
+  });
+
+  return {
+    ...found,
+    questions: normalizedQuestions,
+    questionsCount: normalizedQuestions.length,
+  };
 }
 
 export function addAssessment(assessmentData, trainerUser) {
   initStorage();
   const all = getAllAssessments();
 
+  // Normalize questions & options created by trainer
+  const customQuestions = (assessmentData.questions || []).map((q, idx) => {
+    const isMulti = q.type === 'multiple' || (Array.isArray(q.correctIndices) && q.correctIndices.length > 1);
+    const options = (q.options || []).map((opt) => (typeof opt === 'string' ? opt.trim() : (opt.text || '').trim()));
+    const correctIndices = Array.isArray(q.correctIndices)
+      ? q.correctIndices.map(Number)
+      : (q.correctIndex !== undefined ? [Number(q.correctIndex)] : [0]);
+
+    return {
+      id: q.id || `q-${Date.now()}-${idx + 1}`,
+      question: (q.question || q.text || '').trim(),
+      type: isMulti ? 'multiple' : 'single',
+      options: options.length > 0 ? options : ['Option A', 'Option B'],
+      correctIndices: correctIndices.length > 0 ? correctIndices : [0],
+      explanation: (q.explanation || '').trim(),
+    };
+  });
+
   const newAssessment = {
     id: `asmnt-${Date.now()}`,
     title: assessmentData.title.trim(),
     course: assessmentData.course || 'Core Skills',
-    questions: Number(assessmentData.questions) || 10,
+    questionsCount: customQuestions.length || 1,
+    questions: customQuestions,
     duration: Number(assessmentData.duration) || 20,
     passingScore: Number(assessmentData.passingScore) || 70,
     difficulty: assessmentData.difficulty || 'Intermediate',
     status: 'available',
     competency: assessmentData.competency || 'Leadership & Strategy',
-    description: assessmentData.description || 'Validates core competencies and practical application.',
+    description: (assessmentData.description || '').trim() || 'Evaluates competencies and practical application.',
+    dueDate: assessmentData.dueDate || '2026-09-15',
+    format: assessmentData.format || 'MCQ Questionnaire',
     trainerName: trainerUser?.name || 'Course Instructor',
     trainerEmail: trainerUser?.email || '',
     isTrainerAdded: true,
@@ -543,11 +700,74 @@ export function addAssessment(assessmentData, trainerUser) {
 export function getLearnerAssessments(learnerUser) {
   const all = getAllAssessments();
   if (learnerUser?.isCustom) {
-    // Custom learner: show assessments created by trainers (or if none, empty array)
     return all.filter((a) => a.isTrainerAdded);
   }
-  // Demo learner: show all initial demo assessments + trainer added assessments
   return all;
+}
+
+// ── Assessment Results Storage (Learner, Trainer, Admin) ───────
+export function getAllAssessmentResults() {
+  initStorage();
+  return readJson(RESULTS_KEY, INITIAL_ASSESSMENT_RESULTS);
+}
+
+export function getLearnerAssessmentResults(learnerEmail) {
+  const all = getAllAssessmentResults();
+  if (!learnerEmail) return all;
+  return all.filter((r) => (r.learnerEmail || '').toLowerCase() === learnerEmail.toLowerCase());
+}
+
+export function getTrainerAssessmentResults(trainerUser) {
+  const all = getAllAssessmentResults();
+  if (!trainerUser) return all;
+  const trainerName = (trainerUser.name || '').toLowerCase();
+  const trainerEmail = (trainerUser.email || '').toLowerCase();
+  return all.filter((r) =>
+    (r.trainerName && r.trainerName.toLowerCase().includes(trainerName)) ||
+    (r.trainerEmail && r.trainerEmail.toLowerCase().includes(trainerEmail)) ||
+    r.trainerName === 'Sarah Williams' // demo fallback
+  );
+}
+
+export function saveAssessmentResult(resultData) {
+  initStorage();
+  const all = getAllAssessmentResults();
+  const score = Number(resultData.score) || 0;
+  const passingScore = Number(resultData.passingScore) || 70;
+  const passed = score >= passingScore;
+
+  const newResult = {
+    id: `res-${Date.now()}`,
+    assessmentId: resultData.assessmentId,
+    assessmentTitle: resultData.assessmentTitle,
+    course: resultData.course || 'Public Service Skills',
+    learnerName: resultData.learnerName || 'Alex Johnson',
+    learnerEmail: resultData.learnerEmail || 'learner@capacityconnect.gov.in',
+    trainerName: resultData.trainerName || 'Sarah Williams',
+    trainerEmail: resultData.trainerEmail || '',
+    score,
+    passingScore,
+    passed,
+    totalQuestions: Number(resultData.totalQuestions) || 1,
+    correctCount: Number(resultData.correctCount) || 0,
+    submittedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+    questionDetails: resultData.questionDetails || [],
+  };
+
+  const updatedResults = [newResult, ...all];
+  writeJson(RESULTS_KEY, updatedResults);
+
+  // Update status in assessments list
+  const allAssessments = readJson(ASSESSMENTS_KEY, initialAssessments);
+  const updatedAssessments = allAssessments.map((a) => {
+    if (a.id === resultData.assessmentId) {
+      return { ...a, status: 'completed', score };
+    }
+    return a;
+  });
+  writeJson(ASSESSMENTS_KEY, updatedAssessments);
+
+  return newResult;
 }
 
 // ── Learner Dashboard Dynamic Stats ───────────────────────────

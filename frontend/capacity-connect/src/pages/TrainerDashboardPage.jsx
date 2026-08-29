@@ -17,6 +17,7 @@ import {
   getTrainerCourses,
   getAllTrainings,
   addTrainerLibraryResource,
+  getTrainerAssessmentResults,
 } from '../services/storageService';
 import { PageHeader, Button, Badge, ProgressBar, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
@@ -30,12 +31,14 @@ function TrainerDashboardPage() {
   const [sessions, setSessions]         = useState(() => getAllTrainings());
   const [learners, setLearners]         = useState(initialLearners);
   const [submissions, setSubmissions]   = useState(initialSubmissions);
+  const [quizResults, setQuizResults]   = useState(() => getTrainerAssessmentResults(user));
   const [announcements, setAnnouncements] = useState(initialAnnouncements);
 
   // Sync on user change
   useEffect(() => {
     setCourses(getTrainerCourses(user));
     setSessions(getAllTrainings());
+    setQuizResults(getTrainerAssessmentResults(user));
   }, [user]);
 
   // ── Filters & Search ──
@@ -44,12 +47,14 @@ function TrainerDashboardPage() {
   const [sessionFilter, setSessionFilter]   = useState('All');
   const [learnerFilter, setLearnerFilter]   = useState('All');
   const [learnerSearch, setLearnerSearch]   = useState('');
+  const [gradingTab, setGradingTab]         = useState('results'); // 'results' | 'reviews'
 
   // ── Modals & Drawers ──
-  const [activeModal, setActiveModal]           = useState(null); // 'course' | 'session' | 'assessment' | 'announcement'
+  const [activeModal, setActiveModal]           = useState(null); // 'course' | 'session' | 'assessment' | 'announcement' | 'resource'
   const [selectedCourse, setSelectedCourse]     = useState(null);
   const [selectedSession, setSelectedSession]   = useState(null);
   const [selectedLearner, setSelectedLearner]   = useState(null);
+  const [selectedQuizResult, setSelectedQuizResult] = useState(null);
   const [gradingSubmission, setGradingSubmission] = useState(null);
   const [gradeScore, setGradeScore]             = useState('85');
   const [gradeFeedback, setGradeFeedback]       = useState('');
@@ -76,11 +81,38 @@ function TrainerDashboardPage() {
   const [newAssessment, setNewAssessment] = useState({
     title: '',
     course: 'Leadership Fundamentals',
-    questions: 10,
     duration: 20,
     passingScore: 70,
     dueDate: '2026-09-15',
     format: 'MCQ Questionnaire',
+    questions: [
+      {
+        id: 'q-1',
+        question: 'Which statutory article provides constitutional safeguards for civil service officers?',
+        type: 'single', // 'single' (only one answer) or 'multiple' (more than one answer)
+        options: [
+          'Article 311 of the Constitution',
+          'Article 14 Fundamental Right to Equality',
+          'Article 356 Emergency Provisions',
+          'Article 370 Special Status Act',
+        ],
+        correctIndices: [0],
+        explanation: 'Article 311 provides safeguards against arbitrary dismissal, removal, or reduction in rank.',
+      },
+      {
+        id: 'q-2',
+        question: 'Which of the following are recognized core competencies for Digital Governance in public service?',
+        type: 'multiple',
+        options: [
+          'Data privacy and citizen record security',
+          'Automated bureaucratic paper filing',
+          'Inter-departmental API integration and interoperability',
+          'Citizen-centric grievance portal design',
+        ],
+        correctIndices: [0, 2, 3],
+        explanation: 'Digital governance emphasizes data security, open APIs, and citizen-centric portal design.',
+      },
+    ],
   });
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', recipients: 'All Enrolled Learners' });
 
@@ -228,13 +260,129 @@ function TrainerDashboardPage() {
     showToast(`Session "${created.title}" scheduled and reflected in learners' calendar!`);
   };
 
+  // ── Quiz Question & Option Builder Handlers ──
+  const handleAddQuestion = () => {
+    const nextNum = newAssessment.questions.length + 1;
+    setNewAssessment((prev) => ({
+      ...prev,
+      questions: [
+        ...prev.questions,
+        {
+          id: `q-${Date.now()}-${nextNum}`,
+          question: '',
+          type: 'single',
+          options: ['Option A', 'Option B', 'Option C', 'Option D'],
+          correctIndices: [0],
+          explanation: '',
+        },
+      ],
+    }));
+  };
+
+  const handleRemoveQuestion = (qIndex) => {
+    if (newAssessment.questions.length <= 1) return;
+    setNewAssessment((prev) => ({
+      ...prev,
+      questions: prev.questions.filter((_, idx) => idx !== qIndex),
+    }));
+  };
+
+  const handleQuestionFieldChange = (qIndex, field, value) => {
+    setNewAssessment((prev) => {
+      const qs = [...prev.questions];
+      qs[qIndex] = { ...qs[qIndex], [field]: value };
+      if (field === 'type' && value === 'single' && qs[qIndex].correctIndices.length > 1) {
+        qs[qIndex].correctIndices = [qs[qIndex].correctIndices[0]];
+      }
+      return { ...prev, questions: qs };
+    });
+  };
+
+  const handleAddOption = (qIndex) => {
+    setNewAssessment((prev) => {
+      const qs = [...prev.questions];
+      const currentOpts = qs[qIndex].options;
+      const nextLetter = String.fromCharCode(65 + currentOpts.length);
+      qs[qIndex] = {
+        ...qs[qIndex],
+        options: [...currentOpts, `Option ${nextLetter}`],
+      };
+      return { ...prev, questions: qs };
+    });
+  };
+
+  const handleRemoveOption = (qIndex, optIndex) => {
+    setNewAssessment((prev) => {
+      const qs = [...prev.questions];
+      if (qs[qIndex].options.length <= 2) return prev; // Minimum 2 options required
+      const newOpts = qs[qIndex].options.filter((_, idx) => idx !== optIndex);
+      const newCorrect = qs[qIndex].correctIndices
+        .filter((idx) => idx !== optIndex)
+        .map((idx) => (idx > optIndex ? idx - 1 : idx));
+      qs[qIndex] = {
+        ...qs[qIndex],
+        options: newOpts,
+        correctIndices: newCorrect.length > 0 ? newCorrect : [0],
+      };
+      return { ...prev, questions: qs };
+    });
+  };
+
+  const handleOptionTextChange = (qIndex, optIndex, val) => {
+    setNewAssessment((prev) => {
+      const qs = [...prev.questions];
+      const opts = [...qs[qIndex].options];
+      opts[optIndex] = val;
+      qs[qIndex] = { ...qs[qIndex], options: opts };
+      return { ...prev, questions: qs };
+    });
+  };
+
+  const handleToggleCorrectOption = (qIndex, optIndex) => {
+    setNewAssessment((prev) => {
+      const qs = [...prev.questions];
+      const q = qs[qIndex];
+      if (q.type === 'single') {
+        qs[qIndex] = { ...q, correctIndices: [optIndex] };
+      } else {
+        const exists = q.correctIndices.includes(optIndex);
+        let nextIndices;
+        if (exists) {
+          nextIndices = q.correctIndices.filter((i) => i !== optIndex);
+          if (nextIndices.length === 0) nextIndices = [optIndex]; // At least 1 must remain correct
+        } else {
+          nextIndices = [...q.correctIndices, optIndex];
+        }
+        qs[qIndex] = { ...q, correctIndices: nextIndices };
+      }
+      return { ...prev, questions: qs };
+    });
+  };
+
   const handleCreateAssessment = (e) => {
     e.preventDefault();
     if (!newAssessment.title.trim()) return;
     const created = addAssessment(newAssessment, user);
     setActiveModal(null);
-    setNewAssessment({ title: '', course: 'Leadership Fundamentals', questions: 10, duration: 20, passingScore: 70 });
-    showToast(`Assessment "${created.title}" added and available for learners!`);
+    setNewAssessment({
+      title: '',
+      course: 'Leadership Fundamentals',
+      duration: 20,
+      passingScore: 70,
+      dueDate: '2026-09-15',
+      format: 'MCQ Questionnaire',
+      questions: [
+        {
+          id: `q-${Date.now()}-1`,
+          question: '',
+          type: 'single',
+          options: ['Option A', 'Option B', 'Option C', 'Option D'],
+          correctIndices: [0],
+          explanation: '',
+        },
+      ],
+    });
+    showToast(`Assessment "${created.title}" with ${created.questionsCount} custom questions published for learners!`);
   };
 
   const handleCreateAnnouncement = (e) => {
@@ -630,28 +778,77 @@ function TrainerDashboardPage() {
               ))}
             </div>
 
-            <p style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-muted)', margin: 'var(--space-2) 0 0' }}>
-              Submissions Requiring Review
-            </p>
+            {/* Grading & Results View Switcher Tabs */}
+            <div style={{ display: 'flex', gap: 'var(--space-2)', borderBottom: '1px solid var(--color-border)', margin: 'var(--space-2) 0 var(--space-3)' }}>
+              <button
+                type="button"
+                className={`trainer-tab-btn ${gradingTab === 'results' ? 'trainer-tab-btn--active' : ''}`}
+                onClick={() => setGradingTab('results')}
+                style={{ fontSize: '11px', padding: '4px 10px' }}
+              >
+                📊 Quiz Results ({quizResults.length})
+              </button>
+              <button
+                type="button"
+                className={`trainer-tab-btn ${gradingTab === 'reviews' ? 'trainer-tab-btn--active' : ''}`}
+                onClick={() => setGradingTab('reviews')}
+                style={{ fontSize: '11px', padding: '4px 10px' }}
+              >
+                📝 Review Submissions ({submissions.length})
+              </button>
+            </div>
 
-            {submissions.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 'var(--space-6)', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' }}>
-                🎉 All learner submissions have been reviewed and graded!
-              </div>
-            ) : (
-              submissions.map((sub) => (
-                <div key={sub.id} className="trainer-sub-row">
-                  <div style={{ flex: 1, minWidth: 160 }}>
-                    <p className="trainer-sub-row__title">{sub.learnerName}</p>
-                    <div className="trainer-sub-row__meta">
-                      <span>{sub.course}</span> · <span>Submitted: {sub.submittedAt}</span>
-                    </div>
-                  </div>
-                  <Button variant="primary" size="sm" onClick={() => { setGradingSubmission(sub); setGradeScore('85'); }}>
-                    Grade & Review
-                  </Button>
+            {gradingTab === 'results' ? (
+              quizResults.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 'var(--space-6)', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' }}>
+                  No learner quiz results recorded yet.
                 </div>
-              ))
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                  {quizResults.map((res) => (
+                    <div key={res.id} className="trainer-sub-row" style={{ padding: 'var(--space-3)' }}>
+                      <div style={{ flex: 1, minWidth: 140 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                          <span style={{ fontWeight: 700, fontSize: 'var(--font-size-sm)' }}>{res.learnerName}</span>
+                          <Badge variant={res.passed ? 'success' : 'danger'} size="sm">
+                            {res.score}% {res.passed ? 'Passed' : 'Needs Retake'}
+                          </Badge>
+                        </div>
+                        <div className="trainer-sub-row__meta" style={{ marginTop: 2 }}>
+                          <span>{res.assessmentTitle}</span> · <span>Submitted: {res.submittedAt}</span>
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedQuizResult(res)}
+                      >
+                        View Answers →
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : (
+              submissions.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 'var(--space-6)', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' }}>
+                  🎉 All learner subjective submissions have been reviewed and graded!
+                </div>
+              ) : (
+                submissions.map((sub) => (
+                  <div key={sub.id} className="trainer-sub-row">
+                    <div style={{ flex: 1, minWidth: 160 }}>
+                      <p className="trainer-sub-row__title">{sub.learnerName}</p>
+                      <div className="trainer-sub-row__meta">
+                        <span>{sub.course}</span> · <span>Submitted: {sub.submittedAt}</span>
+                      </div>
+                    </div>
+                    <Button variant="primary" size="sm" onClick={() => { setGradingSubmission(sub); setGradeScore('85'); }}>
+                      Grade & Review
+                    </Button>
+                  </div>
+                ))
+              )
             )}
           </div>
         </div>
@@ -928,16 +1125,17 @@ function TrainerDashboardPage() {
         </form>
       </Modal>
 
-      {/* ── MODAL: Create Assessment / Questionnaire with Deadline ── */}
-      <Modal isOpen={activeModal === 'assessment'} onClose={() => setActiveModal(null)} title="Create Cohort Questionnaire / Assessment" size="md">
-        <form onSubmit={handleCreateAssessment} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+      {/* ── MODAL: Create Assessment / Questionnaire with Custom Questions & Options ── */}
+      <Modal isOpen={activeModal === 'assessment'} onClose={() => setActiveModal(null)} title="Create Cohort Questionnaire / Quiz" size="lg">
+        <form onSubmit={handleCreateAssessment} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '76vh', overflowY: 'auto', paddingRight: 4 }}>
+          {/* Top Metadata */}
           <div>
             <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
-              Questionnaire Title <span style={{ color: 'var(--color-danger)' }}>*</span>
+              Questionnaire / Quiz Title <span style={{ color: 'var(--color-danger)' }}>*</span>
             </label>
             <input
               required
-              placeholder="e.g. Leadership Strategy & Policy Evaluation Questionnaire"
+              placeholder="e.g. Strategic Public Policy & Administrative Law Quiz"
               value={newAssessment.title}
               onChange={(e) => setNewAssessment({ ...newAssessment, title: e.target.value })}
               style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
@@ -976,23 +1174,12 @@ function TrainerDashboardPage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-3)' }}>
             <div>
               <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
-                Questions Count
-              </label>
-              <input
-                type="number"
-                min="5"
-                max="50"
-                value={newAssessment.questions}
-                onChange={(e) => setNewAssessment({ ...newAssessment, questions: e.target.value })}
-                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
                 Duration (min)
               </label>
               <input
                 type="number"
+                min="5"
+                max="120"
                 value={newAssessment.duration}
                 onChange={(e) => setNewAssessment({ ...newAssessment, duration: e.target.value })}
                 style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
@@ -1004,29 +1191,215 @@ function TrainerDashboardPage() {
               </label>
               <input
                 type="number"
+                min="40"
+                max="100"
                 value={newAssessment.passingScore}
                 onChange={(e) => setNewAssessment({ ...newAssessment, passingScore: e.target.value })}
                 style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
               />
             </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Submission Deadline <span style={{ color: 'var(--color-danger)' }}>*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value={newAssessment.dueDate}
+                onChange={(e) => setNewAssessment({ ...newAssessment, dueDate: e.target.value })}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              />
+            </div>
           </div>
 
-          <div>
-            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
-              Submission Deadline / Due Date <span style={{ color: 'var(--color-danger)' }}>*</span>
-            </label>
-            <input
-              type="date"
-              required
-              value={newAssessment.dueDate}
-              onChange={(e) => setNewAssessment({ ...newAssessment, dueDate: e.target.value })}
-              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
-            />
+          {/* ── Interactive Question & Option Builder ────────────────── */}
+          <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 'var(--space-4)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 'var(--font-size-base)', fontWeight: 700 }}>
+                  Questions & Answer Keys ({newAssessment.questions.length})
+                </h3>
+                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                  Set custom questions, choose option count, and configure single or multi-select answers.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn--outline btn--sm"
+                onClick={handleAddQuestion}
+              >
+                + Add Question
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+              {newAssessment.questions.map((q, qIdx) => (
+                <div
+                  key={q.id || qIdx}
+                  style={{
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 'var(--radius-lg)',
+                    padding: 'var(--space-4)',
+                    background: 'var(--color-bg-subtle)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 800, background: 'var(--color-primary-subtle)', color: 'var(--color-primary)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>
+                        Q{qIdx + 1}
+                      </span>
+                      <strong style={{ fontSize: 'var(--font-size-sm)' }}>Question {qIdx + 1} Setup</strong>
+                    </div>
+                    {newAssessment.questions.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveQuestion(qIdx)}
+                        style={{ border: 'none', background: 'transparent', color: 'var(--color-danger)', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        ✕ Remove Question
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Question Text */}
+                  <div style={{ marginBottom: 'var(--space-3)' }}>
+                    <label style={{ display: 'block', fontSize: 'var(--font-size-xs)', fontWeight: 600, marginBottom: 4 }}>
+                      Question Statement <span style={{ color: 'var(--color-danger)' }}>*</span>
+                    </label>
+                    <textarea
+                      required
+                      rows={2}
+                      placeholder="e.g. Which statutory article provides constitutional safeguards for civil service officers?"
+                      value={q.question}
+                      onChange={(e) => handleQuestionFieldChange(qIdx, 'question', e.target.value)}
+                      style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-sm)', resize: 'vertical' }}
+                    />
+                  </div>
+
+                  {/* Question Type: Single or Multiple */}
+                  <div style={{ marginBottom: 'var(--space-3)', background: 'var(--color-bg-surface)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                    <label style={{ display: 'block', fontSize: 'var(--font-size-xs)', fontWeight: 700, marginBottom: 6 }}>
+                      Answer Mode (Single or Multiple Correct Answers)
+                    </label>
+                    <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--font-size-xs)', cursor: 'pointer', fontWeight: q.type === 'single' ? 700 : 500 }}>
+                        <input
+                          type="radio"
+                          name={`q-type-${qIdx}`}
+                          checked={q.type === 'single'}
+                          onChange={() => handleQuestionFieldChange(qIdx, 'type', 'single')}
+                        />
+                        Single Choice (Only 1 correct answer)
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--font-size-xs)', cursor: 'pointer', fontWeight: q.type === 'multiple' ? 700 : 500 }}>
+                        <input
+                          type="radio"
+                          name={`q-type-${qIdx}`}
+                          checked={q.type === 'multiple'}
+                          onChange={() => handleQuestionFieldChange(qIdx, 'type', 'multiple')}
+                        />
+                        Multiple Choice (More than 1 correct answer)
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Options List */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <label style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700 }}>
+                        Answer Options ({q.options.length}) — <span style={{ fontWeight: 400, color: 'var(--color-text-muted)' }}>Check circle/box next to correct answer(s)</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handleAddOption(qIdx)}
+                        style={{ border: 'none', background: 'transparent', color: 'var(--color-primary)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        + Add Option
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                      {q.options.map((optText, optIdx) => {
+                        const isCorrect = q.correctIndices.includes(optIdx);
+                        return (
+                          <div
+                            key={optIdx}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 'var(--space-2)',
+                              background: isCorrect ? 'var(--color-success-subtle, #ECFDF5)' : 'var(--color-bg-surface)',
+                              border: isCorrect ? '1px solid var(--color-success)' : '1px solid var(--color-border)',
+                              borderRadius: 'var(--radius-md)',
+                              padding: '6px 10px',
+                            }}
+                          >
+                            <input
+                              type={q.type === 'single' ? 'radio' : 'checkbox'}
+                              name={`correct-choice-${qIdx}`}
+                              checked={isCorrect}
+                              onChange={() => handleToggleCorrectOption(qIdx, optIdx)}
+                              title={isCorrect ? 'Marked as correct answer' : 'Click to mark as correct answer'}
+                              style={{ cursor: 'pointer', width: 16, height: 16 }}
+                            />
+                            <span style={{ fontSize: '12px', fontWeight: 700, width: 22, color: isCorrect ? 'var(--color-success)' : 'var(--color-text-muted)' }}>
+                              {String.fromCharCode(65 + optIdx)}.
+                            </span>
+                            <input
+                              required
+                              placeholder={`Option ${String.fromCharCode(65 + optIdx)} statement`}
+                              value={optText}
+                              onChange={(e) => handleOptionTextChange(qIdx, optIdx, e.target.value)}
+                              style={{ flex: 1, padding: '6px 8px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', fontSize: 'var(--font-size-xs)' }}
+                            />
+                            {isCorrect && (
+                              <Badge variant="success" size="sm">Correct</Badge>
+                            )}
+                            {q.options.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveOption(qIdx, optIdx)}
+                                title="Remove Option"
+                                style={{ border: 'none', background: 'transparent', color: 'var(--color-text-muted)', cursor: 'pointer', padding: '0 4px', fontSize: '13px' }}
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Explanation */}
+                  <div style={{ marginTop: 'var(--space-3)' }}>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 2 }}>
+                      Answer Explanation / Feedback Rationale (Shown to trainees after submission)
+                    </label>
+                    <input
+                      placeholder="e.g. Constitutional basis explained under Article 311 safeguards."
+                      value={q.explanation}
+                      onChange={(e) => handleQuestionFieldChange(qIdx, 'explanation', e.target.value)}
+                      style={{ width: '100%', padding: '6px 10px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)' }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="btn btn--outline btn--sm"
+              onClick={handleAddQuestion}
+              style={{ marginTop: 'var(--space-3)', width: '100%', padding: 'var(--space-2)' }}
+            >
+              + Add Another Question
+            </button>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
             <Button variant="outline" size="sm" type="button" onClick={() => setActiveModal(null)}>Cancel</Button>
-            <Button variant="primary" size="sm" type="submit">Publish Questionnaire with Deadline</Button>
+            <Button variant="primary" size="sm" type="submit">Publish Quiz with {newAssessment.questions.length} Question{newAssessment.questions.length !== 1 ? 's' : ''}</Button>
           </div>
         </form>
       </Modal>
@@ -1332,6 +1705,90 @@ function TrainerDashboardPage() {
               <Button variant="primary" size="sm" type="submit">Submit Grade & Dispatch Certificate</Button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      {/* ── MODAL: View Detailed Learner Quiz Answers ───── */}
+      <Modal
+        isOpen={!!selectedQuizResult}
+        onClose={() => setSelectedQuizResult(null)}
+        title={`Quiz Performance Review — ${selectedQuizResult?.learnerName}`}
+        size="lg"
+      >
+        {selectedQuizResult && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '74vh', overflowY: 'auto', paddingRight: 4 }}>
+            <div style={{ background: 'var(--color-bg-subtle)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+              <div>
+                <h4 style={{ margin: 0, fontSize: 'var(--font-size-base)' }}>{selectedQuizResult.assessmentTitle}</h4>
+                <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)', marginTop: 2 }}>
+                  Course: {selectedQuizResult.course} · Learner: {selectedQuizResult.learnerName} ({selectedQuizResult.learnerEmail})
+                </div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '24px', fontWeight: 800, color: selectedQuizResult.passed ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                  {selectedQuizResult.score}%
+                </div>
+                <Badge variant={selectedQuizResult.passed ? 'success' : 'danger'} size="sm">
+                  {selectedQuizResult.passed ? `✓ Passed (Threshold: ${selectedQuizResult.passingScore}%)` : '✗ Failed'}
+                </Badge>
+              </div>
+            </div>
+
+            <h4 style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--font-size-sm)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>
+              Question Breakdown ({selectedQuizResult.questionDetails?.length || 0} Questions)
+            </h4>
+
+            {(!selectedQuizResult.questionDetails || selectedQuizResult.questionDetails.length === 0) ? (
+              <div style={{ textAlign: 'center', padding: 'var(--space-6)', background: 'var(--color-bg-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' }}>
+                Detailed submission answers recorded with verified score of {selectedQuizResult.score}%.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                {selectedQuizResult.questionDetails.map((qd, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      border: '1px solid var(--color-border)',
+                      borderLeft: `4px solid ${qd.isCorrect ? 'var(--color-success)' : 'var(--color-danger)'}`,
+                      borderRadius: 'var(--radius-md)',
+                      padding: 'var(--space-3) var(--space-4)',
+                      background: 'var(--color-bg-surface)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
+                      <strong style={{ fontSize: 'var(--font-size-sm)' }}>
+                        Q{idx + 1}. {qd.question}
+                      </strong>
+                      <Badge variant={qd.isCorrect ? 'success' : 'danger'} size="sm">
+                        {qd.isCorrect ? 'Correct' : 'Incorrect'}
+                      </Badge>
+                    </div>
+
+                    <div style={{ fontSize: 'var(--font-size-xs)', display: 'flex', flexDirection: 'column', gap: 4, marginTop: 'var(--space-2)' }}>
+                      <div>
+                        <span style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Trainee Selected: </span>
+                        <span style={{ color: qd.isCorrect ? 'var(--color-success)' : 'var(--color-danger)', fontWeight: 600 }}>
+                          {(qd.learnerSelected || []).join('; ') || 'No answer'}
+                        </span>
+                      </div>
+                      {!qd.isCorrect && (
+                        <div>
+                          <span style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>Correct Answer(s): </span>
+                          <span style={{ color: 'var(--color-success)', fontWeight: 600 }}>
+                            {(qd.correctAnswers || []).join('; ')}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+              <Button variant="outline" size="sm" onClick={() => setSelectedQuizResult(null)}>Close Review</Button>
+            </div>
+          </div>
         )}
       </Modal>
     </div>
