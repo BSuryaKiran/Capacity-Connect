@@ -8,8 +8,11 @@ export const trainerProfile = {
   name: 'Sarah Williams',
   role: 'Senior Trainer',
   department: 'Learning & Development Division',
-  specialisation: 'Leadership & Communication',
+  specialisation: 'Leadership & Strategic Communication',
   avatarUrl: null,
+  activeBatches: 5,
+  totalTrainingHours: 148,
+  rating: 4.9,
 };
 
 export const trainerStats = [
@@ -17,7 +20,8 @@ export const trainerStats = [
     id: 'ts1',
     label: 'Active Courses',
     value: 4,
-    change: '1 new this month',
+    change: '+1 new this month',
+    subtext: '3 Published · 1 Draft',
     icon: 'learning',
     color: 'blue',
   },
@@ -25,7 +29,8 @@ export const trainerStats = [
     id: 'ts2',
     label: 'Upcoming Training',
     value: 3,
-    change: 'Next: Sep 12',
+    change: 'Next: 12 Sep 2026',
+    subtext: '65 Total Participants',
     icon: 'training',
     color: 'violet',
   },
@@ -34,6 +39,7 @@ export const trainerStats = [
     label: 'Total Learners',
     value: 142,
     change: '+18 this month',
+    subtext: '92% Attendance Rate',
     icon: 'users',
     color: 'emerald',
   },
@@ -42,6 +48,7 @@ export const trainerStats = [
     label: 'Completion Rate',
     value: '78%',
     change: '+5% vs last quarter',
+    subtext: 'Goal: 80% Institutional Target',
     icon: 'chart',
     color: 'amber',
   },
@@ -59,6 +66,16 @@ export const trainerCourses = [
     statusVariant: 'success',
     lastUpdated: '25 Aug 2026',
     completionRate: 62,
+    duration: '16 hours',
+    modulesCount: 6,
+    modules: [
+      { id: 'm1', title: 'Core Leadership Principles', duration: '2.5 hrs', completedBy: 36 },
+      { id: 'm2', title: 'Public Sector Governance', duration: '3 hrs', completedBy: 34 },
+      { id: 'm3', title: 'Decision Making & Risk', duration: '2 hrs', completedBy: 30 },
+      { id: 'm4', title: 'Cross-Departmental Coordination', duration: '3.5 hrs', completedBy: 28 },
+      { id: 'm5', title: 'Change Management Strategies', duration: '3 hrs', completedBy: 24 },
+      { id: 'm6', title: 'Capstone Leadership Case Study', duration: '2 hrs', completedBy: 21 },
+    ],
   },
   {
     id: 'tc2',
@@ -71,6 +88,15 @@ export const trainerCourses = [
     statusVariant: 'success',
     lastUpdated: '20 Aug 2026',
     completionRate: 78,
+    duration: '12 hours',
+    modulesCount: 5,
+    modules: [
+      { id: 'm21', title: 'Active Listening & Stakeholder Engagement', duration: '2 hrs', completedBy: 55 },
+      { id: 'm22', title: 'Official Memo & Policy Brief Writing', duration: '3 hrs', completedBy: 51 },
+      { id: 'm23', title: 'Executive Presentation Skills', duration: '2.5 hrs', completedBy: 48 },
+      { id: 'm24', title: 'Crisis Communication Techniques', duration: '2.5 hrs', completedBy: 44 },
+      { id: 'm25', title: 'Practical Communication Simulation', duration: '2 hrs', completedBy: 42 },
+    ],
   },
   {
     id: 'tc3',
@@ -83,6 +109,14 @@ export const trainerCourses = [
     statusVariant: 'success',
     lastUpdated: '15 Aug 2026',
     completionRate: 40,
+    duration: '10 hours',
+    modulesCount: 4,
+    modules: [
+      { id: 'm31', title: 'Stakeholder Mapping & Prioritization', duration: '2 hrs', completedBy: 32 },
+      { id: 'm32', title: 'Public Consultations Framework', duration: '3 hrs', completedBy: 25 },
+      { id: 'm33', title: 'Consensus Building in Civic Projects', duration: '2.5 hrs', completedBy: 18 },
+      { id: 'm34', title: 'Feedback Integration & Accountability', duration: '2.5 hrs', completedBy: 14 },
+    ],
   },
   {
     id: 'tc4',
@@ -95,6 +129,13 @@ export const trainerCourses = [
     statusVariant: 'warning',
     lastUpdated: '10 Aug 2026',
     completionRate: 20,
+    duration: '18 hours',
+    modulesCount: 6,
+    modules: [
+      { id: 'm41', title: 'Visionary Strategy in Public Administration', duration: '3 hrs', completedBy: 16 },
+      { id: 'm42', title: 'Institutional Inertia & Transformation', duration: '3 hrs', completedBy: 12 },
+      { id: 'm43', title: 'Agile Government Frameworks', duration: '3 hrs', completedBy: 8 },
+    ],
   },
 ];
 
@@ -109,6 +150,14 @@ export const upcomingTrainingSessions = [
     status: 'Confirmed',
     statusVariant: 'success',
     mode: 'Online (MS Teams)',
+    location: 'Virtual Conference Room 4',
+    agenda: 'Interactive case studies on delegation, team resilience, and public sector problem solving.',
+    attendees: [
+      { name: 'Alex Johnson', department: 'Public Administration' },
+      { name: 'Priya Sharma', department: 'Finance Division' },
+      { name: 'Mohammed Ali', department: 'Urban Development' },
+      { name: 'Sunita Rao', department: 'Public Administration' },
+    ],
   },
   {
     id: 'uts2',
@@ -120,6 +169,13 @@ export const upcomingTrainingSessions = [
     status: 'Confirmed',
     statusVariant: 'success',
     mode: 'Hybrid — Auditorium A & Online',
+    location: 'Auditorium A, Block B & MS Teams Stream',
+    agenda: 'Live presentation practice, executive communication drills, and simulated press briefings.',
+    attendees: [
+      { name: 'Daniel Osei', department: 'Policy Research' },
+      { name: 'Arjun Mehta', department: 'Finance Division' },
+      { name: 'Fatima Khan', department: 'Rural Development' },
+    ],
   },
   {
     id: 'uts3',
@@ -131,6 +187,12 @@ export const upcomingTrainingSessions = [
     status: 'Registration Open',
     statusVariant: 'primary',
     mode: 'In-Person — Training Room 3',
+    location: 'L&D Training Center, 3rd Floor',
+    agenda: 'Peer mentoring frameworks, constructive feedback methods, and coaching for high performance.',
+    attendees: [
+      { name: 'Kavya Reddy', department: 'IT Administration' },
+      { name: 'Sunita Rao', department: 'Public Administration' },
+    ],
   },
 ];
 
@@ -143,15 +205,21 @@ export const learnerProgressSummary = [
     status: 'On Track',
     statusVariant: 'success',
     lastActive: '2 hours ago',
+    score: 84,
+    completedModules: 4,
+    totalModules: 6,
   },
   {
     id: 'lp2',
     name: 'Priya Sharma',
-    course: 'Effective Communication',
+    course: 'Effective Communication for Professionals',
     progress: 92,
     status: 'Ahead',
     statusVariant: 'success',
     lastActive: 'Yesterday',
+    score: 95,
+    completedModules: 5,
+    totalModules: 5,
   },
   {
     id: 'lp3',
@@ -161,24 +229,63 @@ export const learnerProgressSummary = [
     status: 'At Risk',
     statusVariant: 'danger',
     lastActive: '5 days ago',
+    score: 52,
+    completedModules: 2,
+    totalModules: 6,
   },
   {
     id: 'lp4',
     name: 'Sunita Rao',
-    course: 'Stakeholder Engagement',
+    course: 'Stakeholder Engagement Strategies',
     progress: 60,
     status: 'On Track',
     statusVariant: 'success',
     lastActive: '1 day ago',
+    score: 76,
+    completedModules: 2,
+    totalModules: 4,
   },
   {
     id: 'lp5',
     name: 'Daniel Osei',
-    course: 'Effective Communication',
+    course: 'Effective Communication for Professionals',
     progress: 48,
     status: 'Needs Support',
     statusVariant: 'warning',
     lastActive: '3 days ago',
+    score: 64,
+    completedModules: 2,
+    totalModules: 5,
+  },
+];
+
+export const pendingSubmissions = [
+  {
+    id: 'sub1',
+    learnerName: 'Mohammed Ali',
+    course: 'Leadership Fundamentals',
+    assessmentTitle: 'Case Study: Conflict Resolution in Departmental Restructuring',
+    submittedAt: 'Today, 10:15 AM',
+    status: 'Needs Grading',
+    score: null,
+  },
+  {
+    id: 'sub2',
+    learnerName: 'Daniel Osei',
+    course: 'Effective Communication for Professionals',
+    assessmentTitle: 'Written Policy Brief: Citizen Engagement Initiative',
+    submittedAt: 'Yesterday, 04:30 PM',
+    status: 'Needs Grading',
+    score: null,
+  },
+  {
+    id: 'sub3',
+    learnerName: 'Arjun Mehta',
+    course: 'Stakeholder Engagement Strategies',
+    assessmentTitle: 'Scenario Analysis: Multi-Agency Coordination Protocol',
+    submittedAt: '27 Aug 2026',
+    status: 'Needs Grading',
+    score: null,
   },
 ];
 
@@ -188,3 +295,18 @@ export const assessmentSummary = {
   averageScore: 76,
   passRate: 84,
 };
+
+export const trainerAnnouncements = [
+  {
+    id: 'tan1',
+    title: 'Reminder: Capstone Submissions Due Next Friday',
+    date: 'Today, 09:00 AM',
+    recipients: 'Leadership Fundamentals Cohort (38 Learners)',
+  },
+  {
+    id: 'tan2',
+    title: 'New Case Studies Added to Knowledge Hub',
+    date: '24 Aug 2026',
+    recipients: 'All Enrolled Learners (142 Learners)',
+  },
+];

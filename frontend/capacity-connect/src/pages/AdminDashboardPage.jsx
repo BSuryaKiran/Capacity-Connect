@@ -1,71 +1,196 @@
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   orgStats,
   learningAnalytics,
   orgCompetencies,
-  skillGaps,
+  skillGaps as initialSkillGaps,
   trainingPerformance,
   knowledgeAnalytics,
+  systemAuditLog as initialAuditLog,
 } from '../data/adminData';
-import { PageHeader, Badge, ProgressBar } from '../components';
+import { useUser } from '../context/UserContext';
+import { PageHeader, Button, Badge, ProgressBar, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
 import './AdminDashboardPage.css';
 
-/* ── Simple CSS-based bar chart ──────────────────────────── */
-function MiniBarChart({ data, maxVal }) {
-  const max = maxVal || Math.max(...data.map((d) => d.views));
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-      {data.map((d) => (
-        <div key={d.category} className="admin-cat-bar-row">
-          <span className="admin-cat-bar-name">{d.category}</span>
-          <div style={{ flex: 1, background: 'var(--color-gray-100)', borderRadius: 'var(--radius-full)', height: 8, overflow: 'hidden' }}>
-            <div style={{ width: `${(d.views / max) * 100}%`, height: '100%', background: 'var(--color-primary)', borderRadius: 'var(--radius-full)' }} />
-          </div>
-          <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', width: 40, textAlign: 'right' }}>
-            {d.views >= 1000 ? `${(d.views / 1000).toFixed(1)}k` : d.views}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ══════════════════════════════════════════════════════════════
-   AdminDashboardPage
-   ══════════════════════════════════════════════════════════════ */
 function AdminDashboardPage() {
+  const { user } = useUser();
+
+  // ── States ──
+  const [selectedDept, setSelectedDept] = useState('All Departments (14)');
+  const [analyticsTab, setAnalyticsTab] = useState('Department Comparison'); // 'Department Comparison' | 'Monthly Trends' | 'Key Metrics'
+  const [skillGaps, setSkillGaps]       = useState(initialSkillGaps);
+  const [auditLogs, setAuditLogs]       = useState(initialAuditLog);
+  const [activeModal, setActiveModal]   = useState(null); // 'intervention' | 'broadcast' | 'report' | 'program'
+  const [selectedGap, setSelectedGap]   = useState(null);
+  const [selectedProgram, setSelectedProgram] = useState(null);
+  const [toastMessage, setToastMessage] = useState('');
+
+  // ── Form States ──
+  const [interventionPlan, setInterventionPlan] = useState({
+    competency: 'Data Analysis',
+    targetDept: 'All Departments',
+    assignedCourse: 'Data-Driven Decision Making',
+    assignedTrainer: 'Dr. Anita Desai',
+    targetDate: '30 October 2026',
+    mandatory: true,
+  });
+
+  const [broadcastMsg, setBroadcastMsg] = useState({
+    title: '',
+    severity: 'Notice',
+    target: 'All Departments (14)',
+  });
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(''), 3500);
+  };
+
+  // ── Handlers ──
+  const handleLaunchIntervention = (e) => {
+    e.preventDefault();
+    const newLog = {
+      id: `log-${Date.now()}`,
+      event: `Institutional Intervention Launched: ${interventionPlan.competency}`,
+      actor: `${user?.name || 'Administrator'} (Admin)`,
+      detail: `Mandatory training program assigned to ${interventionPlan.targetDept} under ${interventionPlan.assignedTrainer}`,
+      time: 'Just now',
+      type: 'competency',
+    };
+    setAuditLogs([newLog, ...auditLogs]);
+    setActiveModal(null);
+    showToast(`Training intervention for ${interventionPlan.competency} successfully dispatched!`);
+  };
+
+  const handleSendBroadcast = (e) => {
+    e.preventDefault();
+    if (!broadcastMsg.title.trim()) return;
+    const newLog = {
+      id: `log-${Date.now()}`,
+      event: `System Broadcast Dispatched: ${broadcastMsg.severity}`,
+      actor: `${user?.name || 'Administrator'} (Admin)`,
+      detail: `"${broadcastMsg.title}" broadcasted to ${broadcastMsg.target}`,
+      time: 'Just now',
+      type: 'training',
+    };
+    setAuditLogs([newLog, ...auditLogs]);
+    setActiveModal(null);
+    setBroadcastMsg({ title: '', severity: 'Notice', target: 'All Departments (14)' });
+    showToast('Platform-wide notification broadcasted successfully!');
+  };
+
   const priorityVariant = { High: 'danger', Medium: 'warning', Low: 'neutral' };
 
   return (
     <div className="admin-page">
+      {/* Toast */}
+      {toastMessage && (
+        <div className="admin-toast" role="status">
+          <Icon name="check" size={16} />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* ── Page Header ─────────────────────────────── */}
       <PageHeader
-        title="Admin Dashboard"
-        description="Organisation-wide learning analytics, competency overview, and administration."
-        breadcrumb={[{ label: 'Administration' }, { label: 'Dashboard' }]}
+        title="Institutional Admin Portal"
+        description="Executive monitoring, departmental competency compliance, organizational skill gap mitigation, and system audit logs."
+        breadcrumb={[{ label: 'Administration' }, { label: 'Command Dashboard' }]}
+        actions={
+          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setActiveModal('report')}
+              leftIcon={<Icon name="report" size={14} />}
+            >
+              Export Audit Summary
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setActiveModal('broadcast')}
+              leftIcon={<Icon name="bell" size={14} />}
+            >
+              System Alert
+            </Button>
+          </div>
+        }
       />
 
-      {/* ── Admin Banner ───────────────────────────── */}
+      {/* ── Command Hero Banner ──────────────────────── */}
       <div className="admin-banner">
-        <div>
-          <h2 className="admin-banner__title">Organisation Overview</h2>
-          <p className="admin-banner__sub">Real-time snapshot of learning activities across all departments</p>
-          <div className="admin-banner__chips">
-            <span className="admin-banner__chip">📅 Q3 2026</span>
-            <span className="admin-banner__chip">🏢 14 Departments</span>
-            <span className="admin-banner__chip">📊 All Active</span>
+        <div className="admin-banner__main">
+          <div className="admin-banner__system-badge">
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981' }} />
+            <span>All Services Operational · 14 Departments Synchronized</span>
+          </div>
+          <h1 className="admin-banner__title">
+            Executive Command Center — {user?.name || 'Administrator'}
+          </h1>
+          <p className="admin-banner__sub">
+            Real-time capacity building analytics, departmental progress oversight, and institutional skill benchmarking.
+          </p>
+
+          <div className="admin-banner__dept-selector-wrap">
+            <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: '#93C5FD' }}>
+              Scope Filter:
+            </span>
+            <select
+              className="admin-banner__dept-select"
+              value={selectedDept}
+              onChange={(e) => {
+                setSelectedDept(e.target.value);
+                showToast(`Filtered dashboard scope to: ${e.target.value}`);
+              }}
+              aria-label="Department Scope Filter"
+            >
+              <option>All Departments (14)</option>
+              <option>Digital Services Division</option>
+              <option>Public Administration & Governance</option>
+              <option>Finance Division</option>
+              <option>Urban Development Mission</option>
+              <option>Rural Development Authority</option>
+            </select>
           </div>
         </div>
-        <div className="admin-quick-actions">
-          <Link to="/admin/users" className="admin-quick-btn">👥 Manage Users</Link>
-          <Link to="/admin/courses" className="admin-quick-btn">📚 Manage Courses</Link>
-          <Link to="/admin/training" className="admin-quick-btn">🗓 Training</Link>
-          <Link to="/admin/reports" className="admin-quick-btn">📊 Reports</Link>
+
+        <div className="admin-banner__actions">
+          <div className="admin-readiness-widget">
+            <div className="admin-readiness-circle">
+              {learningAnalytics.capacityReadinessScore}%
+            </div>
+            <div>
+              <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700 }}>National Capacity Index</div>
+              <div style={{ fontSize: 'var(--font-size-xs)', opacity: 0.8 }}>Institutional Benchmark Rating: High</div>
+            </div>
+          </div>
+
+          <div className="admin-quick-actions">
+            <Link to="/admin/users" className="admin-quick-btn">
+              <Icon name="users" size={13} />
+              <span>Users ({orgStats[0].value})</span>
+            </Link>
+            <Link to="/admin/courses" className="admin-quick-btn">
+              <Icon name="learning" size={13} />
+              <span>Courses ({orgStats[4].value})</span>
+            </Link>
+            <Link to="/admin/training" className="admin-quick-btn">
+              <Icon name="training" size={13} />
+              <span>Sessions ({orgStats[5].value})</span>
+            </Link>
+            <Link to="/admin/reports" className="admin-quick-btn">
+              <Icon name="report" size={13} />
+              <span>Full Reports</span>
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* ── Org Stats ─────────────────────────────── */}
-      <section className="admin-stats" aria-label="Organisation statistics">
+      {/* ── 6-Column Institutional KPIs ─────────────── */}
+      <section className="admin-stats" aria-label="Organizational key performance indicators">
         {orgStats.map((s) => (
           <div key={s.id} className="admin-stat">
             <div className={`admin-stat__icon admin-stat__icon--${s.color}`}>
@@ -74,81 +199,157 @@ function AdminDashboardPage() {
             <div className="admin-stat__val">{s.value.toLocaleString()}</div>
             <div className="admin-stat__label">{s.label}</div>
             <div className="admin-stat__change">{s.change}</div>
+            <div className="admin-stat__subtext">{s.subtext}</div>
           </div>
         ))}
       </section>
 
-      {/* ── Learning Analytics + Competency + Skill Gap ── */}
+      {/* ── THREE COLUMN: Learning Analytics + Competency Levels + Skill Gaps ── */}
       <div className="admin-three-col">
-        {/* Learning Analytics */}
+        {/* Panel 1: Learning Analytics & Department Comparison */}
         <div className="admin-panel">
           <div className="admin-panel__header">
-            <h2 className="admin-panel__title">Learning Analytics</h2>
-            <Badge variant="primary" size="sm">Live</Badge>
-          </div>
-          <div className="admin-panel__body">
-            <div className="admin-metric-grid">
-              {[
-                { label: 'Completion Rate',        val: `${learningAnalytics.overallCompletionRate}%` },
-                { label: 'Active Learners',         val: learningAnalytics.activeLearning },
-                { label: 'Completed This Month',    val: learningAnalytics.completedThisMonth },
-                { label: 'Training Participation',  val: `${learningAnalytics.trainingParticipation}%` },
-              ].map((m) => (
-                <div key={m.label} className="admin-metric">
-                  <div className="admin-metric__val">{m.val}</div>
-                  <div className="admin-metric__label">{m.label}</div>
-                </div>
+            <h2 className="admin-panel__title">
+              <Icon name="chart" size={16} />
+              Learning Progress
+            </h2>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {['Department Comparison', 'Monthly Trends'].map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setAnalyticsTab(tab)}
+                  style={{
+                    border: 'none',
+                    background: analyticsTab === tab ? 'var(--color-primary)' : 'transparent',
+                    color: analyticsTab === tab ? '#fff' : 'var(--color-text-secondary)',
+                    fontSize: '11px',
+                    padding: '3px 8px',
+                    borderRadius: 'var(--radius-sm)',
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                  }}
+                >
+                  {tab === 'Department Comparison' ? 'Dept' : 'Trend'}
+                </button>
               ))}
             </div>
+          </div>
 
-            <div style={{ marginTop: 'var(--space-2)' }}>
-              <p style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-text-muted)', margin: '0 0 var(--space-2)' }}>
-                Overall Completion
-              </p>
-              <ProgressBar value={learningAnalytics.overallCompletionRate} variant="primary" size="md" showValue />
-            </div>
-            <div>
-              <p style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-text-muted)', margin: '0 0 var(--space-2)' }}>
-                Training Participation
-              </p>
-              <ProgressBar value={learningAnalytics.trainingParticipation} variant="success" size="md" showValue />
-            </div>
+          <div className="admin-panel__body">
+            {analyticsTab === 'Department Comparison' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                {learningAnalytics.departmentBreakdown.map((dept) => (
+                  <div key={dept.dept} className="dept-chart-row">
+                    <div className="dept-chart-row__top">
+                      <span>{dept.dept}</span>
+                      <span>{dept.completion}% ({dept.learners} Learners)</span>
+                    </div>
+                    <div className="dept-chart-bar">
+                      <div
+                        className="dept-chart-fill"
+                        style={{ width: `${dept.completion}%`, background: dept.color }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div>
+                <div className="trend-bars-container">
+                  {learningAnalytics.monthlyCompleted.map((m) => (
+                    <div key={m.month} className="trend-bar-col">
+                      <div
+                        className="trend-bar-pillar"
+                        style={{ height: `${m.pct}%` }}
+                        title={`${m.count} completions in ${m.month}`}
+                      />
+                      <span className="trend-bar-label">{m.month}</span>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                  <span>Completed This Month: <strong>{learningAnalytics.completedThisMonth}</strong></span>
+                  <span>Participation: <strong>{learningAnalytics.trainingParticipation}%</strong></span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Org Competency Levels */}
+        {/* Panel 2: Org Competency Dual Target Radar */}
         <div className="admin-panel">
           <div className="admin-panel__header">
-            <h2 className="admin-panel__title">Org Competency Levels</h2>
+            <h2 className="admin-panel__title">
+              <Icon name="competency" size={16} />
+              Competency Radar
+            </h2>
+            <Badge variant="primary" size="sm">6 Frameworks</Badge>
           </div>
+
           <div className="admin-panel__body">
             {orgCompetencies.map((c) => (
               <div key={c.name} className="admin-comp-row">
                 <span className="admin-comp-name">{c.name}</span>
                 <div className="admin-comp-bar">
-                  <ProgressBar value={c.score} variant="primary" size="sm" />
+                  <ProgressBar
+                    value={c.score}
+                    size="sm"
+                    variant={c.score >= c.target ? 'success' : c.score >= c.target - 15 ? 'primary' : 'warning'}
+                  />
                 </div>
-                <span className="admin-comp-pct">{c.score}%</span>
+                <span className="admin-comp-pct">
+                  {c.score}% / <span style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>{c.target}%</span>
+                </span>
               </div>
             ))}
+
+            <div style={{ background: 'var(--color-bg-subtle)', padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-md)', fontSize: '11px', color: 'var(--color-text-muted)' }}>
+              🎯 Bars represent current score vs target benchmark line.
+            </div>
           </div>
         </div>
 
-        {/* Skill Gaps */}
+        {/* Panel 3: Critical Skill Gaps & Intervention Planner */}
         <div className="admin-panel">
           <div className="admin-panel__header">
-            <h2 className="admin-panel__title">Major Skill Gaps</h2>
-            <Badge variant="danger" size="sm">{skillGaps.filter(g => g.priority === 'High').length} High Priority</Badge>
+            <h2 className="admin-panel__title">
+              <Icon name="gap" size={16} />
+              Skill Gap Mitigation
+            </h2>
+            <Badge variant="danger" size="sm">
+              {skillGaps.filter((g) => g.priority === 'High').length} High Priority
+            </Badge>
           </div>
+
           <div className="admin-panel__body">
             {skillGaps.map((g) => (
-              <div key={g.competency} className="admin-gap-row">
-                <span className="admin-gap-name">{g.competency}</span>
-                <div className="admin-gap-badge-group">
-                  <Badge variant={priorityVariant[g.priority] || 'neutral'} size="sm">{g.priority}</Badge>
-                  <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>
-                    Gap: {g.gap}%
-                  </span>
+              <div key={g.competency} className="admin-gap-item">
+                <div>
+                  <div className="admin-gap-title">{g.competency}</div>
+                  <div className="admin-gap-sub">
+                    {g.affectedUsers} officers affected · Suggested: {g.recommendedCourse}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <Badge variant={priorityVariant[g.priority]} size="sm">
+                    Gap: -{g.gap}%
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedGap(g);
+                      setInterventionPlan({
+                        ...interventionPlan,
+                        competency: g.competency,
+                        assignedCourse: g.recommendedCourse,
+                        assignedTrainer: g.suggestedTrainer,
+                      });
+                      setActiveModal('intervention');
+                    }}
+                  >
+                    Intervene
+                  </Button>
                 </div>
               </div>
             ))}
@@ -156,62 +357,299 @@ function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* ── Training Performance + Knowledge Analytics ── */}
+      {/* ── TWO COLUMN: Training Performance Leaderboard + Knowledge & Audit Stream ── */}
       <div className="admin-two-col">
-        {/* Training Performance */}
+        {/* Left: Program Performance */}
         <div className="admin-panel">
           <div className="admin-panel__header">
-            <h2 className="admin-panel__title">Training Performance</h2>
+            <h2 className="admin-panel__title">
+              <Icon name="training" size={16} />
+              Institutional Training Programs Performance
+            </h2>
             <Link to="/admin/training" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-primary)', fontWeight: 600 }}>
-              View All →
+              View All 18 Sessions →
             </Link>
           </div>
+
           <div className="admin-panel__body">
             {trainingPerformance.map((t) => (
-              <div key={t.id} className="admin-training-row">
+              <div
+                key={t.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 'var(--space-3)',
+                  padding: 'var(--space-3) 0',
+                  borderBottom: '1px solid var(--color-border)',
+                  flexWrap: 'wrap',
+                }}
+              >
                 <div>
-                  <span className="admin-training-title">{t.title}</span>
-                  <div className="admin-training-meta">
-                    {t.participants} participants · {t.completionRate}% completion · ⭐ {t.rating}
+                  <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                    {t.title}
+                  </div>
+                  <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                    Trainer: <strong>{t.trainer}</strong> · {t.participants} enrolled · ⭐ {t.rating} score
                   </div>
                 </div>
-                <Badge variant={t.statusVariant} size="sm">{t.status}</Badge>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                  <div style={{ width: 90 }}>
+                    <ProgressBar value={t.completionRate} size="sm" variant="primary" showValue />
+                  </div>
+                  <Badge variant={t.statusVariant} size="sm">{t.status}</Badge>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedProgram(t);
+                      setActiveModal('program');
+                    }}
+                  >
+                    Details
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Knowledge Hub Analytics */}
+        {/* Right: Knowledge Hub Analytics & Audit Log */}
         <div className="admin-panel">
           <div className="admin-panel__header">
-            <h2 className="admin-panel__title">Knowledge Hub Analytics</h2>
+            <h2 className="admin-panel__title">
+              <Icon name="knowledge" size={16} />
+              Repository Analytics & System Audit Stream
+            </h2>
+            <Badge variant="neutral" size="sm">{auditLogs.length} Events</Badge>
           </div>
+
           <div className="admin-panel__body">
-            <div className="admin-metric-grid">
-              {[
-                { label: 'Total Resources', val: knowledgeAnalytics.totalResources },
-                { label: 'Recently Added',  val: knowledgeAnalytics.recentlyAdded  },
-                { label: 'Total Views',     val: knowledgeAnalytics.totalViews.toLocaleString() },
-                { label: 'Top Category',    val: knowledgeAnalytics.mostViewedCategory },
-              ].map((m) => (
-                <div key={m.label} className="admin-metric">
-                  <div className="admin-metric__val" style={{ fontSize: m.label === 'Top Category' ? 'var(--font-size-sm)' : undefined }}>
-                    {m.val}
-                  </div>
-                  <div className="admin-metric__label">{m.label}</div>
-                </div>
-              ))}
+            {/* Knowledge Distribution */}
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--font-size-xs)', fontWeight: 700, marginBottom: 'var(--space-2)' }}>
+                <span>Knowledge Category Usage Distribution</span>
+                <span>{knowledgeAnalytics.totalViews.toLocaleString()} Total Views</span>
+              </div>
+              <div style={{ display: 'flex', height: 10, borderRadius: 'var(--radius-full)', overflow: 'hidden', gap: 2, marginBottom: 'var(--space-3)' }}>
+                <div style={{ width: '31%', background: 'var(--color-primary)' }} title="Best Practices: 31%" />
+                <div style={{ width: '27%', background: 'var(--color-success)' }} title="Articles: 27%" />
+                <div style={{ width: '20%', background: 'var(--color-secondary)' }} title="Guidelines: 20%" />
+                <div style={{ width: '14%', background: 'var(--color-warning)' }} title="Case Studies: 14%" />
+                <div style={{ width: '8%',  background: '#0891B2' }} title="Documents: 8%" />
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', fontSize: '11px', color: 'var(--color-text-secondary)' }}>
+                <span>🔵 Best Practices (31%)</span>
+                <span>🟢 Articles (27%)</span>
+                <span>🟣 Guidelines (20%)</span>
+                <span>🟡 Case Studies (14%)</span>
+              </div>
             </div>
 
-            <div style={{ marginTop: 'var(--space-2)' }}>
-              <p style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-text-muted)', margin: '0 0 var(--space-3)' }}>
-                Views by Category
-              </p>
-              <MiniBarChart data={knowledgeAnalytics.categoryViews} />
+            {/* Audit Log Stream */}
+            <div style={{ marginTop: 'var(--space-3)' }}>
+              <div style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)', marginBottom: 'var(--space-3)' }}>
+                Live Platform Audit Trail
+              </div>
+              <div className="admin-audit-stream">
+                {auditLogs.map((log) => (
+                  <div key={log.id} className="admin-audit-item">
+                    <div className="admin-audit-dot" />
+                    <div>
+                      <div className="admin-audit-text">
+                        <strong>{log.event}</strong> — {log.actor}
+                      </div>
+                      <div className="admin-audit-detail">{log.detail}</div>
+                      <div className="admin-audit-time">⏱ {log.time}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* ── MODAL: Initiate Training Intervention ─────── */}
+      <Modal isOpen={activeModal === 'intervention'} onClose={() => setActiveModal(null)} title={`Initiate Institutional Intervention — ${interventionPlan.competency}`} size="md">
+        <form onSubmit={handleLaunchIntervention} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+            Assign targeted curriculum and designated trainers to close identified capacity gaps across departments.
+          </p>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+              Target Cohort / Department *
+            </label>
+            <select
+              value={interventionPlan.targetDept}
+              onChange={(e) => setInterventionPlan({ ...interventionPlan, targetDept: e.target.value })}
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+            >
+              <option>All Departments</option>
+              <option>Finance Division (210 Officers)</option>
+              <option>Public Administration (380 Officers)</option>
+              <option>Urban Development (155 Officers)</option>
+              <option>Digital Services Division (240 Officers)</option>
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+              Mandatory Curriculum Module
+            </label>
+            <input
+              required
+              value={interventionPlan.assignedCourse}
+              onChange={(e) => setInterventionPlan({ ...interventionPlan, assignedCourse: e.target.value })}
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Lead Master Trainer
+              </label>
+              <input
+                value={interventionPlan.assignedTrainer}
+                onChange={(e) => setInterventionPlan({ ...interventionPlan, assignedTrainer: e.target.value })}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Compliance Target Date
+              </label>
+              <input
+                value={interventionPlan.targetDate}
+                onChange={(e) => setInterventionPlan({ ...interventionPlan, targetDate: e.target.value })}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+            <Button variant="outline" size="sm" type="button" onClick={() => setActiveModal(null)}>Cancel</Button>
+            <Button variant="primary" size="sm" type="submit">Launch Intervention Drive</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ── MODAL: System Alert Broadcast ─────────────── */}
+      <Modal isOpen={activeModal === 'broadcast'} onClose={() => setActiveModal(null)} title="Dispatch Platform-Wide System Notice" size="md">
+        <form onSubmit={handleSendBroadcast} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+              Notice Message *
+            </label>
+            <textarea
+              required
+              rows={3}
+              placeholder="e.g. Annual Capacity Assessment window closes on 30 September 2026. All officers must complete pending modules."
+              value={broadcastMsg.title}
+              onChange={(e) => setBroadcastMsg({ ...broadcastMsg, title: e.target.value })}
+              style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontFamily: 'inherit' }}
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Alert Severity
+              </label>
+              <select
+                value={broadcastMsg.severity}
+                onChange={(e) => setBroadcastMsg({ ...broadcastMsg, severity: e.target.value })}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              >
+                <option>Notice</option>
+                <option>Important</option>
+                <option>Critical Action Required</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: 4 }}>
+                Target Recipients
+              </label>
+              <select
+                value={broadcastMsg.target}
+                onChange={(e) => setBroadcastMsg({ ...broadcastMsg, target: e.target.value })}
+                style={{ width: '100%', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
+              >
+                <option>All Departments (14)</option>
+                <option>All Qualified Trainers (28)</option>
+                <option>Public Administration & Governance</option>
+                <option>Finance Division</option>
+              </select>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+            <Button variant="outline" size="sm" type="button" onClick={() => setActiveModal(null)}>Cancel</Button>
+            <Button variant="primary" size="sm" type="submit">Broadcast System Alert</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ── MODAL: Export Executive Audit Summary ──────── */}
+      <Modal isOpen={activeModal === 'report'} onClose={() => setActiveModal(null)} title="Executive Capacity Building Audit Report (Q3 2026)" size="lg">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div style={{ background: 'var(--color-bg-subtle)', padding: 'var(--space-4)', borderRadius: 'var(--radius-lg)' }}>
+            <div style={{ fontWeight: 700, fontSize: 'var(--font-size-base)' }}>Institutional Readiness Assessment</div>
+            <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', marginTop: 2 }}>
+              Capacity Connect Governance Commission · Generated: {new Date().toLocaleDateString()}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-3)', marginTop: 'var(--space-3)' }}>
+              <div><strong>Users:</strong> 1,248 (894 active)</div>
+              <div><strong>Completion:</strong> 68% Institutional Avg</div>
+              <div><strong>Overall Index:</strong> 86 / 100 (Tier 1)</div>
+            </div>
+          </div>
+
+          <h4 style={{ margin: 0, fontSize: 'var(--font-size-sm)', textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>
+            Critical Action Recommendations
+          </h4>
+
+          <ul style={{ paddingLeft: 'var(--space-5)', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-secondary)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <li>Prioritize Data Analysis workshops for 342 identified officers in Finance & Urban Development.</li>
+            <li>Expand Trainer certification to achieve 1:30 trainer-to-learner ratio (currently 1:44).</li>
+            <li>Maintain Digital Services Division benchmark (91% completion) as institutional model.</li>
+          </ul>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+            <Button variant="outline" size="sm" onClick={() => setActiveModal(null)}>Close</Button>
+            <Button variant="primary" size="sm" onClick={() => { window.print(); setActiveModal(null); }}>🖨 Print / Save PDF</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ── MODAL: Program Details ─────────────────────── */}
+      <Modal isOpen={!!selectedProgram} onClose={() => setSelectedProgram(null)} title={selectedProgram?.title || 'Program Audit'} size="md">
+        {selectedProgram && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Badge variant={selectedProgram.statusVariant}>{selectedProgram.status}</Badge>
+              <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-primary)' }}>
+                ⭐ {selectedProgram.rating} / 5.0 Rating
+              </span>
+            </div>
+
+            <div style={{ background: 'var(--color-bg-subtle)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-sm)' }}>
+              <div><strong>Lead Trainer:</strong> {selectedProgram.trainer}</div>
+              <div><strong>Total Participants:</strong> {selectedProgram.participants} officers</div>
+              <div><strong>Completion Rate:</strong> {selectedProgram.completionRate}%</div>
+            </div>
+
+            <ProgressBar value={selectedProgram.completionRate} size="md" variant="primary" label="Overall Cohort Progress" showValue />
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button variant="primary" size="sm" onClick={() => setSelectedProgram(null)}>Close</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useLoginForm } from '../hooks/useLoginForm';
+import { useUser } from '../context/UserContext';
 import RoleSelector from '../components/RoleSelector/RoleSelector';
 import LoginVisualPanel from '../components/LoginVisualPanel/LoginVisualPanel';
 import LoadingSpinner from '../components/LoadingSpinner/LoadingSpinner';
@@ -11,6 +12,7 @@ import './LoginPage.css';
  */
 function LoginPage() {
   const navigate = useNavigate();
+  const { loginWithRole } = useUser();
   const {
     email, setEmail,
     password, setPassword,
@@ -26,12 +28,37 @@ function LoginPage() {
     roles,
   } = useLoginForm();
 
+  const getRoleDestination = (roleId) => {
+    switch (roleId) {
+      case 'trainer':
+        return '/trainer';
+      case 'admin':
+        return '/admin';
+      case 'learner':
+      default:
+        return '/dashboard';
+    }
+  };
+
+  const getRoleDisplayName = (roleId) => {
+    switch (roleId) {
+      case 'trainer':
+        return 'Trainer Dashboard';
+      case 'admin':
+        return 'Admin Dashboard';
+      case 'learner':
+      default:
+        return 'Learner Dashboard';
+    }
+  };
+
   const onSubmit = async (e) => {
     e.preventDefault();
     const success = await handleFormSubmit(e);
     if (success !== false) {
+      const destination = loginWithRole(role, email);
       setTimeout(() => {
-        navigate('/dashboard');
+        navigate(destination || getRoleDestination(role));
       }, 700);
     }
   };
@@ -76,14 +103,17 @@ function LoginPage() {
               <div className="login-success__content">
                 <p className="login-success__title">Authentication Successful!</p>
                 <p className="login-success__msg">
-                  Redirecting to Learner Dashboard…
+                  Redirecting to {getRoleDisplayName(role)}…
                 </p>
                 <button
                   type="button"
                   className="login-success__btn"
-                  onClick={() => navigate('/dashboard')}
+                  onClick={() => {
+                    const destination = loginWithRole(role, email);
+                    navigate(destination || getRoleDestination(role));
+                  }}
                 >
-                  Go to Learner Dashboard →
+                  Go to {getRoleDisplayName(role)} →
                 </button>
               </div>
             </div>

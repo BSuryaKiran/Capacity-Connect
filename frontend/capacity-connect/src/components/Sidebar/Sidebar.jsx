@@ -1,13 +1,11 @@
-import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import Icon from '../Icon/Icon';
+import { useUser } from '../../context/UserContext';
 import './Sidebar.css';
 
 /**
  * NAV_ITEMS — Sidebar navigation grouped by role.
- *
- * For now, role switching is a visual-only feature.
- * Real authorization will be implemented when Spring Boot JWT integration is complete.
  */
 const LEARNER_NAV = [
   { label: 'Dashboard',    to: '/dashboard',    icon: 'dashboard'    },
@@ -59,10 +57,34 @@ const ROLES = ['Learner', 'Trainer', 'Admin'];
  *  - onClose:  function — called when overlay or close btn is clicked (mobile)
  */
 function Sidebar({ isOpen, onClose }) {
-  const [activeRole, setActiveRole] = useState('Learner');
+  const { user, switchRole } = useUser();
+  const navigate = useNavigate();
+
+  // Normalize user.role to 'Learner' | 'Trainer' | 'Admin'
+  const currentRole =
+    user?.role === 'Trainer'
+      ? 'Trainer'
+      : user?.role === 'Admin'
+      ? 'Admin'
+      : 'Learner';
+
+  const [activeRole, setActiveRole] = useState(currentRole);
   const [roleDropdown, setRoleDropdown] = useState(false);
 
-  const config = ROLE_CONFIGS[activeRole];
+  // Sync activeRole whenever user.role in UserContext changes
+  useEffect(() => {
+    setActiveRole(currentRole);
+  }, [currentRole]);
+
+  const config = ROLE_CONFIGS[activeRole] || ROLE_CONFIGS.Learner;
+
+  const handleRoleSelect = (roleName) => {
+    setActiveRole(roleName);
+    setRoleDropdown(false);
+    const targetPath = switchRole(roleName);
+    if (onClose) onClose();
+    navigate(targetPath);
+  };
 
   return (
     <>
@@ -80,7 +102,7 @@ function Sidebar({ isOpen, onClose }) {
         aria-label="Main navigation"
       >
         <div className="sidebar__inner">
-          {/* Role switcher (visual-only for now) */}
+          {/* Role switcher */}
           <div className="sidebar__role-switcher" style={{ position: 'relative' }}>
             <button
               className="sidebar__role-btn"
@@ -101,6 +123,7 @@ function Sidebar({ isOpen, onClose }) {
                 fontWeight: 600,
                 color: 'var(--color-text-secondary)',
                 marginBottom: 'var(--space-2)',
+                transition: 'border-color var(--transition-fast)',
               }}
             >
               <Icon name={config.icon} size={14} />
@@ -109,18 +132,20 @@ function Sidebar({ isOpen, onClose }) {
             </button>
 
             {roleDropdown && (
-              <div style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                right: 0,
-                background: 'var(--color-bg-surface)',
-                border: '1px solid var(--color-border)',
-                borderRadius: 'var(--radius-md)',
-                boxShadow: 'var(--shadow-md)',
-                zIndex: 'var(--z-dropdown)',
-                overflow: 'hidden',
-              }}>
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  right: 0,
+                  background: 'var(--color-bg-surface)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-md)',
+                  boxShadow: 'var(--shadow-md)',
+                  zIndex: 'var(--z-dropdown)',
+                  overflow: 'hidden',
+                }}
+              >
                 {ROLES.map((r) => (
                   <button
                     key={r}
@@ -138,14 +163,25 @@ function Sidebar({ isOpen, onClose }) {
                       color: activeRole === r ? 'var(--color-primary)' : 'var(--color-text-secondary)',
                       textAlign: 'left',
                     }}
-                    onClick={() => { setActiveRole(r); setRoleDropdown(false); }}
+                    onClick={() => handleRoleSelect(r)}
                   >
                     <Icon name={ROLE_CONFIGS[r].icon} size={14} />
-                    {r}
+                    <span>{r}</span>
+                    {activeRole === r && (
+                      <span style={{ marginLeft: 'auto', fontSize: '10px', color: 'var(--color-primary)' }}>✓</span>
+                    )}
                   </button>
                 ))}
-                <div style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', borderTop: '1px solid var(--color-border)', fontStyle: 'italic' }}>
-                  Visual preview only — auth pending
+                <div
+                  style={{
+                    padding: 'var(--space-2) var(--space-3)',
+                    fontSize: '11px',
+                    color: 'var(--color-text-muted)',
+                    borderTop: '1px solid var(--color-border)',
+                    fontStyle: 'italic',
+                  }}
+                >
+                  Switches dashboard & permissions
                 </div>
               </div>
             )}
@@ -158,6 +194,7 @@ function Sidebar({ isOpen, onClose }) {
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
+                    end={item.to === '/dashboard' || item.to === '/trainer' || item.to === '/admin'}
                     className={({ isActive }) =>
                       `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`
                     }

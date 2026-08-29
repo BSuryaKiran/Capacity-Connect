@@ -6,12 +6,12 @@
 
 // ── Organization Overview ─────────────────────────────────────
 export const orgStats = [
-  { id: 'os1', label: 'Total Users',       value: 1248, change: '+32 this month', icon: 'users',      color: 'blue'    },
-  { id: 'os2', label: 'Active Learners',   value: 894,  change: '71.6% of users', icon: 'learning',   color: 'emerald' },
-  { id: 'os3', label: 'Trainers',          value: 28,   change: '4 departments',  icon: 'training',   color: 'violet'  },
-  { id: 'os4', label: 'Departments',       value: 14,   change: 'All active',     icon: 'briefcase',  color: 'amber'   },
-  { id: 'os5', label: 'Active Courses',    value: 52,   change: '8 new this month',icon: 'assessment', color: 'cyan'   },
-  { id: 'os6', label: 'Training Programs', value: 18,   change: 'Q3 2026',        icon: 'target',     color: 'indigo'  },
+  { id: 'os1', label: 'Total Users',       value: 1248, change: '+32 this month', subtext: '94% Email Verified',       icon: 'users',      color: 'blue'    },
+  { id: 'os2', label: 'Active Learners',   value: 894,  change: '71.6% of users', subtext: '+48 Active Today',         icon: 'learning',   color: 'emerald' },
+  { id: 'os3', label: 'Certified Trainers',value: 28,   change: '4 departments',  subtext: '4.8 Avg Trainer Rating',    icon: 'training',   color: 'violet'  },
+  { id: 'os4', label: 'Departments',       value: 14,   change: '100% Onboarded', subtext: 'All Active in Q3',         icon: 'briefcase',  color: 'amber'   },
+  { id: 'os5', label: 'Active Courses',    value: 52,   change: '8 new this month',subtext: '34 Core · 18 Specialized',icon: 'assessment', color: 'cyan'    },
+  { id: 'os6', label: 'Training Programs', value: 18,   change: 'Q3 2026 Cycle',  subtext: '92% Seat Utilization',      icon: 'target',     color: 'indigo'  },
 ];
 
 // ── Learning Analytics ────────────────────────────────────────
@@ -20,27 +20,42 @@ export const learningAnalytics = {
   activeLearning: 432,
   completedThisMonth: 189,
   trainingParticipation: 74,
+  capacityReadinessScore: 86,
   weeklyActive: [42, 55, 48, 61, 70, 65, 72],
-  monthlyCompleted: [120, 145, 138, 162, 175, 189],
+  monthlyCompleted: [
+    { month: 'Mar', count: 120, pct: 55 },
+    { month: 'Apr', count: 145, pct: 64 },
+    { month: 'May', count: 138, pct: 60 },
+    { month: 'Jun', count: 162, pct: 72 },
+    { month: 'Jul', count: 175, pct: 78 },
+    { month: 'Aug', count: 189, pct: 84 },
+  ],
+  departmentBreakdown: [
+    { dept: 'Digital Services Division',   completion: 91, learners: 240, color: 'var(--color-primary)' },
+    { dept: 'Public Administration',       completion: 82, learners: 380, color: 'var(--color-success)' },
+    { dept: 'Finance Division',             completion: 76, learners: 210, color: 'var(--color-secondary)' },
+    { dept: 'Rural Development',           completion: 72, learners: 180, color: '#0891B2' },
+    { dept: 'Urban Development',           completion: 68, learners: 155, color: 'var(--color-warning)' },
+  ],
 };
 
 // ── Org Competency Levels ─────────────────────────────────────
 export const orgCompetencies = [
-  { name: 'Communication',      score: 78, target: 85, color: 'blue'   },
-  { name: 'Leadership',         score: 64, target: 80, color: 'violet' },
-  { name: 'Project Management', score: 58, target: 75, color: 'emerald'},
-  { name: 'Data Analysis',      score: 61, target: 80, color: 'cyan'   },
-  { name: 'Problem Solving',    score: 72, target: 80, color: 'amber'  },
-  { name: 'Team Collaboration', score: 75, target: 85, color: 'indigo' },
+  { name: 'Communication',      score: 78, target: 85, color: 'blue',    status: 'Near Target' },
+  { name: 'Leadership',         score: 64, target: 80, color: 'violet',  status: 'Gap Identified' },
+  { name: 'Project Management', score: 58, target: 75, color: 'emerald', status: 'Critical Gap' },
+  { name: 'Data Analysis',      score: 61, target: 80, color: 'cyan',    status: 'Critical Gap' },
+  { name: 'Problem Solving',    score: 72, target: 80, color: 'amber',   status: 'Near Target' },
+  { name: 'Team Collaboration', score: 75, target: 85, color: 'indigo',  status: 'Near Target' },
 ];
 
 // ── Skill Gaps ────────────────────────────────────────────────
 export const skillGaps = [
-  { competency: 'Data Analysis',      gap: 19, priority: 'High',   affectedUsers: 342 },
-  { competency: 'Leadership',         gap: 16, priority: 'High',   affectedUsers: 298 },
-  { competency: 'Project Management', gap: 17, priority: 'High',   affectedUsers: 275 },
-  { competency: 'Digital Skills',     gap: 14, priority: 'Medium', affectedUsers: 215 },
-  { competency: 'Communication',      gap: 7,  priority: 'Low',    affectedUsers: 156 },
+  { competency: 'Data Analysis',      gap: 19, priority: 'High',   affectedUsers: 342, recommendedCourse: 'Data-Driven Decision Making', suggestedTrainer: 'Dr. Anita Desai' },
+  { competency: 'Leadership',         gap: 16, priority: 'High',   affectedUsers: 298, recommendedCourse: 'Leadership Fundamentals', suggestedTrainer: 'Sarah Williams' },
+  { competency: 'Project Management', gap: 17, priority: 'High',   affectedUsers: 275, recommendedCourse: 'Project Management Essentials', suggestedTrainer: 'Rajesh Kumar' },
+  { competency: 'Digital Skills',     gap: 14, priority: 'Medium', affectedUsers: 215, recommendedCourse: 'Digital Transformation in Public Services', suggestedTrainer: 'Dr. Anita Desai' },
+  { competency: 'Communication',      gap: 7,  priority: 'Low',    affectedUsers: 156, recommendedCourse: 'Effective Communication', suggestedTrainer: 'Sarah Williams' },
 ];
 
 // ── Training Performance ──────────────────────────────────────
@@ -48,6 +63,7 @@ export const trainingPerformance = [
   {
     id: 'tp1',
     title: 'Leadership Development Workshop',
+    trainer: 'Sarah Williams',
     participants: 285,
     completionRate: 88,
     rating: 4.7,
@@ -57,6 +73,7 @@ export const trainingPerformance = [
   {
     id: 'tp2',
     title: 'Digital Transformation Bootcamp',
+    trainer: 'Dr. Anita Desai',
     participants: 218,
     completionRate: 82,
     rating: 4.5,
@@ -66,6 +83,7 @@ export const trainingPerformance = [
   {
     id: 'tp3',
     title: 'Public Financial Governance',
+    trainer: 'Rajesh Kumar',
     participants: 145,
     completionRate: 91,
     rating: 4.8,
@@ -75,6 +93,7 @@ export const trainingPerformance = [
   {
     id: 'tp4',
     title: 'Data Analytics for Policy',
+    trainer: 'Dr. Anita Desai',
     participants: 112,
     completionRate: 75,
     rating: 4.3,
@@ -90,13 +109,49 @@ export const knowledgeAnalytics = {
   totalViews: 15842,
   mostViewedCategory: 'Best Practices',
   categoryViews: [
-    { category: 'Articles',       views: 4250 },
-    { category: 'Guidelines',     views: 3180 },
-    { category: 'Best Practices', views: 4890 },
-    { category: 'Case Studies',   views: 2140 },
-    { category: 'Documents',      views: 1382 },
+    { category: 'Best Practices', views: 4890, count: 28, pct: 31 },
+    { category: 'Articles',       views: 4250, count: 42, pct: 27 },
+    { category: 'Guidelines',     views: 3180, count: 25, pct: 20 },
+    { category: 'Case Studies',   views: 2140, count: 18, pct: 14 },
+    { category: 'Documents',      views: 1382, count: 11, pct: 8  },
   ],
 };
+
+// ── System Audit Log / Event Feed ─────────────────────────────
+export const systemAuditLog = [
+  {
+    id: 'log1',
+    event: 'New Training Workshop Scheduled',
+    actor: 'Sarah Williams (Trainer)',
+    detail: 'Leadership Development Workshop published for 12 Sep 2026',
+    time: '15 mins ago',
+    type: 'training',
+  },
+  {
+    id: 'log2',
+    event: 'Batch Certification Awarded',
+    actor: 'System Evaluation Engine',
+    detail: '42 officers completed Digital Governance Readiness Assessment',
+    time: '2 hours ago',
+    type: 'certificate',
+  },
+  {
+    id: 'log3',
+    event: 'New Guideline Published',
+    actor: 'Finance Division',
+    detail: '"Public Financial Management Guidelines 2026" added to Knowledge Hub',
+    time: 'Yesterday',
+    type: 'knowledge',
+  },
+  {
+    id: 'log4',
+    event: 'Quarterly Competency Audit',
+    actor: 'Kavya Reddy (Admin)',
+    detail: 'Identified critical 19% gap in Data Analysis across 342 personnel',
+    time: '2 days ago',
+    type: 'competency',
+  },
+];
 
 // ── User Management Table Data ────────────────────────────────
 export const adminUsers = [

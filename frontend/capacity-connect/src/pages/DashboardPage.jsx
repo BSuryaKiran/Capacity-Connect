@@ -35,6 +35,28 @@ function DashboardPage() {
   const { user } = useUser();
   return (
     <div className="dashboard-container">
+      {/* ── Role Redirection Helper Banner ── */}
+      {user.role === 'Trainer' && (
+        <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 'var(--radius-lg)', padding: 'var(--space-3) var(--space-5)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+          <span style={{ fontSize: 'var(--font-size-sm)', color: '#1E40AF', fontWeight: 500 }}>
+            🎓 You are signed in as <strong>Trainer ({user.name})</strong>. Viewing Learner perspective.
+          </span>
+          <Link to="/trainer" style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-primary)', textDecoration: 'none' }}>
+            Go to Trainer Dashboard →
+          </Link>
+        </div>
+      )}
+      {user.role === 'Admin' && (
+        <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 'var(--radius-lg)', padding: 'var(--space-3) var(--space-5)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+          <span style={{ fontSize: 'var(--font-size-sm)', color: '#1E40AF', fontWeight: 500 }}>
+            🛡️ You are signed in as <strong>Administrator ({user.name})</strong>. Viewing Learner perspective.
+          </span>
+          <Link to="/admin" style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-primary)', textDecoration: 'none' }}>
+            Go to Admin Dashboard →
+          </Link>
+        </div>
+      )}
+
       {/* ── 1. DASHBOARD HEADER ─────────────────────────────── */}
       <div className="dashboard-header">
         <Link to="/profile" className="dashboard-header__user" style={{ textDecoration: 'none' }}>
