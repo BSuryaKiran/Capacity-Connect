@@ -1,0 +1,151 @@
+/* ============================================================
+   AdminManagement.css — Shared styles for admin management pages
+   ============================================================ */
+
+.mgmt-page { display: flex; flex-direction: column; gap: var(--space-8); }
+
+/* ── Toolbar ─────────────────────────────────────────────── */
+.mgmt-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.mgmt-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  flex: 1;
+  min-width: 180px;
+  max-width: 320px;
+  transition: border-color var(--transition-fast);
+}
+.mgmt-search:focus-within { border-color: var(--color-primary); }
+.mgmt-search input {
+  border: none; outline: none;
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  background: transparent;
+  flex: 1;
+}
+.mgmt-search input::placeholder { color: var(--color-text-muted); }
+
+.mgmt-select {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-surface);
+  outline: none;
+  cursor: pointer;
+}
+.mgmt-select:focus { border-color: var(--color-primary); }
+
+/* ── Table ───────────────────────────────────────────────── */
+.mgmt-table-wrapper {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+.mgmt-table-scroll { overflow-x: auto; }
+.mgmt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+.mgmt-table th {
+  text-align: left;
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+  background: var(--color-bg-subtle);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+.mgmt-table td {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  vertical-align: middle;
+}
+.mgmt-table tr:last-child td { border-bottom: none; }
+.mgmt-table tr:hover td { background: var(--color-bg-subtle); }
+.mgmt-table__name { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+.mgmt-table__email { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.mgmt-table__actions { display: flex; gap: var(--space-2); }
+.mgmt-action-btn {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.mgmt-action-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+/* ── Table footer ─────────────────────────────────────────── */
+.mgmt-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-subtle);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* ── Progress col ─────────────────────────────────────────── */
+.mgmt-progress-col { min-width: 120px; }
+
+/* ── Reports page ─────────────────────────────────────────── */
+.reports-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+}
+@media (max-width: 900px) { .reports-grid { grid-template-columns: 1fr; } }
+
+.report-card {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+.report-card__header {
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-subtle);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.report-card__title { font-size: var(--font-size-base); font-weight: 700; margin: 0; }
+.report-card__body { padding: var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
+
+.report-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.report-row__label { font-size: var(--font-size-sm); color: var(--color-text-secondary); width: 160px; flex-shrink: 0; }
+.report-row__bar { flex: 1; }
+.report-row__val { font-size: var(--font-size-sm); font-weight: 700; color: var(--color-text-primary); width: 40px; text-align: right; }
