@@ -1,0 +1,95 @@
+/* ============================================================
+   CapabilityFlowSection
+   ============================================================ */
+
+.capflow {
+  padding: var(--space-20) 0;
+  background-color: var(--color-gray-50);
+}
+
+.capflow__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+}
+
+.capflow__header {
+  text-align: center;
+  margin-bottom: var(--space-12);
+}
+
+.capflow__flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.capflow__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.capflow__node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-xl);
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.capflow__node--blue    { background-color: #EFF6FF; color: #2563EB; }
+.capflow__node--violet  { background-color: #F5F3FF; color: #7C3AED; }
+.capflow__node--amber   { background-color: #FFFBEB; color: #D97706; }
+.capflow__node--cyan    { background-color: #ECFEFF; color: #0891B2; }
+.capflow__node--rose    { background-color: #FFF1F2; color: #E11D48; }
+.capflow__node--emerald { background-color: #ECFDF5; color: #059669; }
+
+.capflow__item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.capflow__item-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.capflow__item-desc {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.capflow__arrow {
+  display: flex;
+  align-items: center;
+  color: var(--color-gray-300);
+  margin: 0 var(--space-1);
+  flex-shrink: 0;
+}
+
+@media (max-width: 1024px) {
+  .capflow__flow {
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+  .capflow__arrow {
+    transform: rotate(90deg);
+    margin: var(--space-1) 0 var(--space-1) 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .capflow { padding: var(--space-12) 0; }
+}

@@ -15,3 +15,4 @@ export { default as LoadingSpinner } from './LoadingSpinner/LoadingSpinner';
 export { default as PageHeader }    from './PageHeader/PageHeader';
 export { default as EmptyState }    from './EmptyState/EmptyState';
 export { default as Icon }          from './Icon/Icon';
+export { default as PublicNavbar }  from './PublicNavbar/PublicNavbar';
