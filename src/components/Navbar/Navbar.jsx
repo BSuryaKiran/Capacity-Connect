@@ -1,7 +1,10 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import Avatar from '../Avatar/Avatar';
 import Icon from '../Icon/Icon';
+import NotificationItem from '../NotificationItem/NotificationItem';
+import { useNotifications } from '../../context/NotificationContext';
+import { useUser } from '../../context/UserContext';
 import './Navbar.css';
 
 /**
@@ -12,7 +15,37 @@ import './Navbar.css';
  *  - sidebarOpen:  boolean  — used to toggle icon between menu and close
  */
 function Navbar({ onMenuToggle, sidebarOpen }) {
+  const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
+  const dropdownRef = useRef(null);
+  const { user } = useUser();
+
+  const {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead,
+    clearNotification,
+  } = useNotifications();
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setNotifOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleViewAll = () => {
+    setNotifOpen(false);
+    navigate('/notifications');
+  };
+
+  // Only show first 3 recent notifications in dropdown
+  const recentNotifications = notifications.slice(0, 3);
 
   return (
     <header className="navbar" role="banner">
@@ -46,41 +79,78 @@ function Navbar({ onMenuToggle, sidebarOpen }) {
 
       <div className="navbar__right">
         {/* Notification bell */}
-        <div className="navbar__notif-wrapper">
+        <div className="navbar__notif-wrapper" ref={dropdownRef}>
           <button
             type="button"
             className="navbar__icon-btn"
             onClick={() => setNotifOpen((v) => !v)}
-            aria-label="View notifications"
+            aria-label={`View notifications, ${unreadCount} unread`}
             aria-haspopup="true"
             aria-expanded={notifOpen}
           >
             <Icon name="bell" size={20} />
-            {/* Unread dot */}
-            <span className="navbar__notif-dot" aria-hidden="true" />
+            {/* Unread count badge */}
+            {unreadCount > 0 && (
+              <span className="navbar__notif-badge">{unreadCount}</span>
+            )}
           </button>
 
           {notifOpen && (
             <div
               className="navbar__notif-dropdown"
               role="dialog"
-              aria-label="Notifications"
+              aria-label="Recent Notifications"
             >
               <div className="navbar__notif-header">
-                <span>Notifications</span>
+                <span>Notifications ({unreadCount} unread)</span>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    className="navbar__notif-mark-read"
+                    onClick={markAllAsRead}
+                  >
+                    Mark all read
+                  </button>
+                )}
               </div>
               <div className="navbar__notif-body">
-                <p className="navbar__notif-empty">No new notifications</p>
+                {recentNotifications.length > 0 ? (
+                  recentNotifications.map((notif) => (
+                    <NotificationItem
+                      key={notif.id}
+                      notification={notif}
+                      onMarkRead={markAsRead}
+                      onClear={clearNotification}
+                    />
+                  ))
+                ) : (
+                  <p className="navbar__notif-empty">No new notifications</p>
+                )}
+              </div>
+              <div className="navbar__notif-footer">
+                <button
+                  type="button"
+                  className="navbar__notif-mark-read"
+                  onClick={handleViewAll}
+                  style={{ fontWeight: '600' }}
+                >
+                  View All Notifications
+                </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* Profile area */}
-        <div className="navbar__profile">
-          <Avatar size="sm" name="Arjun Mehta" status="online" />
-          <span className="navbar__user-name">Arjun Mehta</span>
-        </div>
+        {/* Profile area as a Link */}
+        <Link to="/profile" className="navbar__profile" aria-label="View user profile">
+          <Avatar
+            size="sm"
+            name={user.name}
+            src={user.avatarUrl}
+            status="online"
+          />
+          <span className="navbar__user-name">{user.name}</span>
+        </Link>
       </div>
     </header>
   );

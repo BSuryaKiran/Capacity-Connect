@@ -247,32 +247,8 @@ export const mockActivities = [
   },
 ];
 
-export const mockNotifications = [
-  {
-    id: 'n1',
-    title: 'New Training Assigned',
-    message: 'You have been nominated for "Leadership Development Workshop".',
-    time: '1 hour ago',
-    unread: true,
-    type: 'training',
-  },
-  {
-    id: 'n2',
-    title: 'Assessment Due Tomorrow',
-    message: 'Module 3 assessment for "Effective Communication" is due on Sep 13.',
-    time: '4 hours ago',
-    unread: true,
-    type: 'assessment',
-  },
-  {
-    id: 'n3',
-    title: 'New Learning Resource Available',
-    message: 'A new guide on "Public Sector Financial Guidelines" was added to Knowledge Hub.',
-    time: '1 day ago',
-    unread: false,
-    type: 'knowledge',
-  },
-];
+import { initialNotifications } from './notificationData';
+export const mockNotifications = initialNotifications;
 
 export const mockQuickActions = [
   {

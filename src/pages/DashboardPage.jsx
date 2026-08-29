@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import {
-  mockUser,
   mockStats,
   mockOverallProgress,
   mockContinueCourses,
@@ -8,9 +7,10 @@ import {
   mockRecommendations,
   mockCompetencies,
   mockActivities,
-  mockNotifications,
   mockQuickActions,
 } from '../data/dashboardData';
+import { useNotifications } from '../context/NotificationContext';
+import { useUser } from '../context/UserContext';
 
 import Avatar from '../components/Avatar/Avatar';
 import ProgressBar from '../components/ProgressBar/ProgressBar';
@@ -31,30 +31,32 @@ import './DashboardPage.css';
  * Uses central mock data from `src/data/dashboardData.js` and modular components.
  */
 function DashboardPage() {
+  const { notifications, markAsRead } = useNotifications();
+  const { user } = useUser();
   return (
     <div className="dashboard-container">
       {/* ── 1. DASHBOARD HEADER ─────────────────────────────── */}
       <div className="dashboard-header">
-        <div className="dashboard-header__user">
+        <Link to="/profile" className="dashboard-header__user" style={{ textDecoration: 'none' }}>
           <Avatar
-            name={mockUser.name}
-            src={mockUser.avatarUrl}
+            name={user.name}
+            src={user.avatarUrl}
             size="lg"
             status="online"
           />
           <div className="dashboard-header__info">
             <div className="dashboard-header__welcome">
-              <span className="dashboard-header__greeting">{mockUser.greeting},</span>
-              <h1 className="dashboard-header__name">{mockUser.name}!</h1>
-              <Badge variant="primary" size="sm">{mockUser.role}</Badge>
+              <span className="dashboard-header__greeting">{user.greeting},</span>
+              <h1 className="dashboard-header__name">{user.name}!</h1>
+              <Badge variant="primary" size="sm">{user.role}</Badge>
             </div>
-            <p className="dashboard-header__sub">{mockUser.subtitle}</p>
+            <p className="dashboard-header__sub">{user.subtitle}</p>
           </div>
-        </div>
+        </Link>
 
         <div className="dashboard-header__dept">
           <span className="dashboard-header__dept-label">Department</span>
-          <span className="dashboard-header__dept-val">{mockUser.department}</span>
+          <span className="dashboard-header__dept-val">{user.department}</span>
         </div>
       </div>
 
@@ -220,20 +222,32 @@ function DashboardPage() {
               <h2 id="notif-heading" className="section-title">Notifications</h2>
               <p className="section-sub">Updates and alerts requiring your attention</p>
             </div>
-            <Link to="/profile" className="section-link">View All</Link>
+            <Link to="/notifications" className="section-link">View All</Link>
           </div>
 
           <div className="notifications-list">
-            {mockNotifications.map((n) => (
-              <div key={n.id} className={`notification-item ${n.unread ? 'notification-item--unread' : ''}`}>
-                <span className="notification-item__dot" aria-hidden="true" />
-                <div className="notification-item__body">
-                  <span className="notification-item__title">{n.title}</span>
-                  <p className="notification-item__msg">{n.message}</p>
-                  <span className="notification-item__time">{n.time}</span>
+            {notifications.slice(0, 3).length > 0 ? (
+              notifications.slice(0, 3).map((n) => (
+                <div
+                  key={n.id}
+                  className={`notification-item ${n.unread ? 'notification-item--unread' : ''}`}
+                  onClick={() => n.unread && markAsRead(n.id)}
+                  style={{ cursor: n.unread ? 'pointer' : 'default' }}
+                  title={n.unread ? 'Click to mark as read' : ''}
+                >
+                  <span className="notification-item__dot" aria-hidden="true" />
+                  <div className="notification-item__body">
+                    <span className="notification-item__title">{n.title}</span>
+                    <p className="notification-item__msg">{n.message}</p>
+                    <span className="notification-item__time">{n.time}</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', textAlign: 'center', padding: 'var(--space-4) 0' }}>
+                No notifications
+              </p>
+            )}
           </div>
         </section>
       </div>

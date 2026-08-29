@@ -32,6 +32,7 @@ import CompetencyPage from './pages/CompetencyPage';
 import KnowledgePage  from './pages/KnowledgePage';
 import ProfilePage    from './pages/ProfilePage';
 import SettingsPage   from './pages/SettingsPage';
+import NotificationsPage from './pages/NotificationsPage';
 
 /**
  * InternalPage — wraps any internal page inside AppLayout.
@@ -60,6 +61,7 @@ function App() {
       <Route path="/knowledge"  element={<InternalPage page={KnowledgePage} />} />
       <Route path="/profile"    element={<InternalPage page={ProfilePage} />} />
       <Route path="/settings"   element={<InternalPage page={SettingsPage} />} />
+      <Route path="/notifications" element={<InternalPage page={NotificationsPage} />} />
 
       {/* ── 404 fallback ── */}
       <Route path="*" element={<LandingPage />} />
