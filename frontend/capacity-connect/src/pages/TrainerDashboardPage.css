@@ -1,0 +1,162 @@
+/* ============================================================
+   TrainerDashboardPage — Trainer Dashboard Styles
+   ============================================================ */
+
+.trainer-page { display: flex; flex-direction: column; gap: var(--space-8); }
+
+/* ── Header banner ────────────────────────────────────────── */
+.trainer-banner {
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  color: #fff;
+}
+.trainer-banner__left { display: flex; align-items: center; gap: var(--space-5); }
+.trainer-banner__avatar {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+  color: #fff;
+  border: 3px solid rgba(255,255,255,0.4);
+  flex-shrink: 0;
+}
+.trainer-banner__name { font-size: var(--font-size-xl); font-weight: 800; margin: 0; }
+.trainer-banner__role { opacity: 0.85; font-size: var(--font-size-sm); margin: 2px 0 0; }
+.trainer-banner__dept { opacity: 0.7; font-size: var(--font-size-xs); }
+.trainer-banner__actions { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.trainer-action-btn {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: #fff;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  backdrop-filter: blur(4px);
+}
+.trainer-action-btn:hover { background: rgba(255,255,255,0.3); }
+
+/* ── Stats ───────────────────────────────────────────────── */
+.trainer-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+@media (max-width: 900px) { .trainer-stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 540px) { .trainer-stats { grid-template-columns: 1fr; } }
+
+.trainer-stat {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5) var(--space-6);
+  display: flex; align-items: center; gap: var(--space-4);
+  box-shadow: var(--shadow-xs);
+}
+.trainer-stat__icon {
+  width: 44px; height: 44px;
+  border-radius: var(--radius-lg);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.trainer-stat__icon--blue   { background: #EFF6FF; color: var(--color-primary); }
+.trainer-stat__icon--violet { background: #F5F3FF; color: var(--color-secondary); }
+.trainer-stat__icon--emerald{ background: #ECFDF5; color: var(--color-success); }
+.trainer-stat__icon--amber  { background: #FFFBEB; color: var(--color-warning); }
+.trainer-stat__val { font-size: var(--font-size-2xl); font-weight: 800; line-height: 1; }
+.trainer-stat__label { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.trainer-stat__change { font-size: var(--font-size-xs); color: var(--color-text-muted); margin-top: 2px; }
+
+/* ── Two column layout ─────────────────────────────────────── */
+.trainer-two-col {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--space-6);
+}
+@media (max-width: 900px) { .trainer-two-col { grid-template-columns: 1fr; } }
+
+.trainer-section {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+.trainer-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-subtle);
+}
+.trainer-section__title { font-size: var(--font-size-base); font-weight: 700; margin: 0; }
+.trainer-section__body { padding: var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+
+/* ── Course row ──────────────────────────────────────────── */
+.trainer-course-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.trainer-course-row:last-child { border-bottom: none; padding-bottom: 0; }
+.trainer-course-row__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.trainer-course-row__name { font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-primary); margin: 0; }
+.trainer-course-row__meta { font-size: var(--font-size-xs); color: var(--color-text-muted); display: flex; gap: var(--space-3); flex-wrap: wrap; }
+
+/* ── Training session card ────────────────────────────────── */
+.trainer-session {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--color-bg-subtle);
+  transition: border-color var(--transition-fast);
+}
+.trainer-session:hover { border-color: var(--color-primary-light); }
+.trainer-session__title { font-size: var(--font-size-sm); font-weight: 600; margin: 0; color: var(--color-text-primary); }
+.trainer-session__meta { font-size: var(--font-size-xs); color: var(--color-text-muted); display: flex; flex-direction: column; gap: 2px; }
+
+/* ── Learner progress table ─────────────────────────────── */
+.trainer-learner-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.trainer-learner-row:last-child { border-bottom: none; padding-bottom: 0; }
+.trainer-learner-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary-subtle);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.trainer-learner-info { flex: 1; min-width: 0; }
+.trainer-learner-name { font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-primary); }
+.trainer-learner-course { font-size: var(--font-size-xs); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trainer-learner-prog { flex-shrink: 0; min-width: 80px; }
