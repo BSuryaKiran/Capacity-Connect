@@ -1,0 +1,71 @@
+/* ============================================================
+   Card Component Styles
+   ============================================================ */
+
+.card {
+  background-color: var(--color-bg-surface);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition:
+    box-shadow var(--transition-normal),
+    transform var(--transition-normal);
+}
+
+.card--bordered {
+  border: 1px solid var(--color-border);
+}
+
+.card--hoverable:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.card--clickable {
+  cursor: pointer;
+}
+
+.card--clickable:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* --- Padding variants --- */
+.card--pad-none .card__body {
+  padding: 0;
+}
+
+.card--pad-sm .card__body {
+  padding: var(--space-4);
+}
+
+.card--pad-md .card__body {
+  padding: var(--space-6);
+}
+
+.card--pad-lg .card__body {
+  padding: var(--space-8);
+}
+
+/* --- Header & Footer --- */
+.card__header {
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.card--pad-sm .card__header {
+  padding: var(--space-3) var(--space-4);
+}
+
+.card__footer {
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-bg-subtle);
+}
+
+.card--pad-sm .card__footer {
+  padding: var(--space-3) var(--space-4);
+}

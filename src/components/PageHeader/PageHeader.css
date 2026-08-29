@@ -1,0 +1,103 @@
+/* ============================================================
+   PageHeader Component Styles
+   ============================================================ */
+
+.page-header {
+  margin-bottom: var(--space-8);
+}
+
+/* --- Breadcrumb --- */
+.page-header__breadcrumb {
+  margin-bottom: var(--space-3);
+}
+
+.page-header__breadcrumb ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.page-header__breadcrumb li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.page-header__breadcrumb a {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.page-header__breadcrumb a:hover {
+  color: var(--color-primary);
+}
+
+.page-header__breadcrumb [aria-current="page"] {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.page-header__breadcrumb-sep {
+  font-size: var(--font-size-sm);
+  color: var(--color-border-strong);
+  user-select: none;
+}
+
+/* --- Main content row --- */
+.page-header__content {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.page-header__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.page-header__title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  line-height: var(--line-height-tight);
+  margin: 0;
+}
+
+.page-header__description {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: var(--line-height-relaxed);
+}
+
+.page-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+/* --- Responsive --- */
+@media (max-width: 640px) {
+  .page-header__title {
+    font-size: var(--font-size-xl);
+  }
+
+  .page-header__content {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-header__actions {
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,64 @@
+/* ============================================================
+   Avatar Component Styles
+   ============================================================ */
+
+.avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* --- Shape --- */
+.avatar--circle { border-radius: 50%; }
+.avatar--square  { border-radius: var(--radius-md); }
+
+/* --- Size variants --- */
+.avatar--xs { width: 24px;  height: 24px;  font-size: 0.625rem; }
+.avatar--sm { width: 32px;  height: 32px;  font-size: 0.75rem;  }
+.avatar--md { width: 40px;  height: 40px;  font-size: 0.875rem; }
+.avatar--lg { width: 48px;  height: 48px;  font-size: 1rem;     }
+.avatar--xl { width: 64px;  height: 64px;  font-size: 1.25rem;  }
+
+/* --- Image --- */
+.avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+/* --- Initials fallback --- */
+.avatar__initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-white);
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+/* --- Status indicator --- */
+.avatar__status {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--color-bg-surface);
+}
+
+.avatar--sm .avatar__status  { width: 8px;  height: 8px;  }
+.avatar--lg .avatar__status  { width: 12px; height: 12px; }
+.avatar--xl .avatar__status  { width: 14px; height: 14px; }
+
+.avatar__status--online  { background-color: var(--color-success); }
+.avatar__status--offline { background-color: var(--color-gray-400); }
+.avatar__status--away    { background-color: var(--color-warning); }
