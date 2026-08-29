@@ -1,0 +1,41 @@
+/* ============================================================
+   CompetencyCard Styles
+   ============================================================ */
+
+.competency-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.competency-item__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.competency-item__name {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.competency-item__bar {
+  margin: var(--space-1) 0;
+}
+
+.competency-item__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.competency-item__score strong {
+  color: var(--color-primary);
+}

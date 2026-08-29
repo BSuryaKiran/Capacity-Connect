@@ -1,0 +1,82 @@
+/* ============================================================
+   StatCard — Metric card styles
+   ============================================================ */
+
+.stat-card {
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.stat-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stat-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-lg);
+  flex-shrink: 0;
+}
+
+.stat-card__change {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  background-color: var(--color-gray-100);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+}
+
+.stat-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-card__value {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-primary);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.stat-card__unit {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  margin-left: 2px;
+}
+
+.stat-card__label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+/* Color thematic accents */
+.stat-card--blue .stat-card__icon { background-color: #EFF6FF; color: #2563EB; }
+.stat-card--emerald .stat-card__icon { background-color: #ECFDF5; color: #059669; }
+.stat-card--violet .stat-card__icon { background-color: #F5F3FF; color: #7C3AED; }
+.stat-card--amber .stat-card__icon { background-color: #FFFBEB; color: #D97706; }
+
+.stat-card--blue:hover { border-color: #BFDBFE; }
+.stat-card--emerald:hover { border-color: #A7F3D0; }
+.stat-card--violet:hover { border-color: #DDD6FE; }
+.stat-card--amber:hover { border-color: #FDE68A; }

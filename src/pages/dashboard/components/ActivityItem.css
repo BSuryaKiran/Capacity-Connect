@@ -1,0 +1,51 @@
+/* ============================================================
+   ActivityItem Styles
+   ============================================================ */
+
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-gray-100);
+}
+
+.activity-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.activity-item__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.activity-item__icon--emerald { background-color: #ECFDF5; color: #059669; }
+.activity-item__icon--blue    { background-color: #EFF6FF; color: #2563EB; }
+.activity-item__icon--amber   { background-color: #FFFBEB; color: #D97706; }
+.activity-item__icon--violet  { background-color: #F5F3FF; color: #7C3AED; }
+.activity-item__icon--cyan    { background-color: #ECFEFF; color: #0891B2; }
+
+.activity-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.activity-item__desc {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-primary);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.activity-item__time {
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+}

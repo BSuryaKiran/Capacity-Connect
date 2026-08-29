@@ -1,0 +1,158 @@
+/* ============================================================
+   LoginVisualPanel — Right-side decorative panel
+   ============================================================ */
+
+.login-visual {
+  flex: 1;
+  position: relative;
+  background: linear-gradient(145deg, #1E40AF 0%, #2563EB 40%, #6D28D9 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-12) var(--space-10);
+  overflow: hidden;
+  min-height: 100vh;
+}
+
+/* Decorative blob */
+.login-visual__bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.login-visual__bg::before {
+  content: '';
+  position: absolute;
+  top: -120px;
+  right: -120px;
+  width: 400px;
+  height: 400px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 50%;
+}
+
+.login-visual__bg::after {
+  content: '';
+  position: absolute;
+  bottom: -80px;
+  left: -80px;
+  width: 300px;
+  height: 300px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 50%;
+}
+
+/* Header */
+.login-visual__header {
+  position: relative;
+  z-index: 1;
+}
+
+.login-visual__tag {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(255,255,255,0.6);
+  margin-bottom: var(--space-3);
+}
+
+.login-visual__title {
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-white);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin: 0 0 var(--space-5);
+}
+
+.login-visual__sub {
+  font-size: var(--font-size-base);
+  color: rgba(255,255,255,0.75);
+  line-height: var(--line-height-relaxed);
+  max-width: 320px;
+  margin: 0;
+}
+
+/* Feature cards */
+.login-visual__cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  position: relative;
+  z-index: 1;
+}
+
+.login-visual__card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(4px);
+  transition: background-color var(--transition-fast);
+}
+
+.login-visual__card:hover {
+  background-color: rgba(255,255,255,0.15);
+}
+
+.login-visual__card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+}
+
+/* Card icon backgrounds by color */
+.login-visual__card--blue   .login-visual__card-icon { background-color: rgba(59,130,246,0.3); color: #93C5FD; }
+.login-visual__card--violet .login-visual__card-icon { background-color: rgba(139,92,246,0.3); color: #C4B5FD; }
+.login-visual__card--cyan   .login-visual__card-icon { background-color: rgba(6,182,212,0.3);  color: #67E8F9; }
+.login-visual__card--emerald .login-visual__card-icon { background-color: rgba(16,185,129,0.3); color: #6EE7B7; }
+
+.login-visual__card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.login-visual__card-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-white);
+}
+
+.login-visual__card-desc {
+  font-size: var(--font-size-xs);
+  color: rgba(255,255,255,0.65);
+}
+
+/* Footer */
+.login-visual__footer {
+  position: relative;
+  z-index: 1;
+}
+
+.login-visual__badge {
+  display: inline-block;
+  font-size: var(--font-size-xs);
+  color: rgba(255,255,255,0.5);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: var(--radius-full);
+}
+
+/* Hidden on mobile */
+@media (max-width: 1024px) {
+  .login-visual {
+    display: none;
+  }
+}
