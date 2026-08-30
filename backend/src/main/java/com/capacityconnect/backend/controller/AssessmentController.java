@@ -48,6 +48,12 @@ public class AssessmentController {
         return ResponseEntity.ok(ApiResponse.ok("Assessment created successfully", created));
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteAssessment(@PathVariable Long id) {
+        assessmentService.deleteAssessment(id);
+        return ResponseEntity.ok(ApiResponse.ok("Assessment deleted successfully", null));
+    }
+
     @PostMapping("/submit")
     public ResponseEntity<ApiResponse<AssessmentResult>> submitAssessment(@RequestBody AssessmentSubmitRequest request) {
         AssessmentResult result = assessmentService.submitAssessment(request);

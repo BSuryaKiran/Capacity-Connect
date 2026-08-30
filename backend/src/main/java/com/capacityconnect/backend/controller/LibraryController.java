@@ -40,4 +40,10 @@ public class LibraryController {
         LibraryResource resource = libraryService.addResource(request, trainer);
         return ResponseEntity.ok(ApiResponse.ok("Resource uploaded to library successfully", resource));
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteResource(@PathVariable Long id) {
+        libraryService.deleteResource(id);
+        return ResponseEntity.ok(ApiResponse.ok("Library resource deleted successfully", null));
+    }
 }

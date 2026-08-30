@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { assessments as staticAssessments, assessmentQuestions as staticQuestions } from '../data/assessmentData';
-import { getAssessmentById, saveAssessmentResult } from '../services/storageService';
+import { getAssessmentById, saveAssessmentResult, syncAssessmentsFromBackend } from '../services/storageService';
 import { useUser } from '../context/UserContext';
 import { PageHeader, Button, Badge } from '../components';
 import Icon from '../components/Icon/Icon';
@@ -15,13 +15,13 @@ function AssessmentDetailPage() {
   const navigate = useNavigate();
   const { user } = useUser();
 
-  // Load from local storage or fallback to static dataset
-  const assessment = useMemo(() => {
+  // Load from local storage with string ID comparison or fallback to static dataset
+  const [assessment, setAssessment] = useState(() => {
     const fromStorage = getAssessmentById(id);
     if (fromStorage) return fromStorage;
-    const staticItem = staticAssessments.find((a) => a.id === id);
+    const staticItem = staticAssessments.find((a) => String(a.id) === String(id));
     if (!staticItem) return null;
-    const qs = (staticQuestions[id] || []).map((q, idx) => ({
+    const qs = (staticQuestions[id] || staticQuestions[String(id)] || []).map((q, idx) => ({
       id: q.id || `q-${idx + 1}`,
       question: q.question,
       type: 'single',
@@ -34,6 +34,15 @@ function AssessmentDetailPage() {
       questions: qs,
       questionsCount: qs.length,
     };
+  });
+
+  useEffect(() => {
+    const sync = async () => {
+      await syncAssessmentsFromBackend();
+      const updated = getAssessmentById(id);
+      if (updated) setAssessment(updated);
+    };
+    sync();
   }, [id]);
 
   const questions = assessment?.questions || [];
@@ -87,8 +96,8 @@ function AssessmentDetailPage() {
     });
   };
 
-  /* ── Score calculation & saving to LocalStorage ──── */
-  const handleSubmit = () => {
+  /* ── Score calculation & saving to LocalStorage & Backend ──── */
+  const handleSubmit = async () => {
     let correctCount = 0;
     const questionDetails = questions.map((q) => {
       const selected = (answers[q.id] || []).sort();
@@ -113,7 +122,7 @@ function AssessmentDetailPage() {
     const pct = Math.round((correctCount / total) * 100);
     const passed = pct >= assessment.passingScore;
 
-    const resultRecord = saveAssessmentResult({
+    const resultRecord = await saveAssessmentResult({
       assessmentId: assessment.id,
       assessmentTitle: assessment.title,
       course: assessment.course,
@@ -126,6 +135,7 @@ function AssessmentDetailPage() {
       totalQuestions: total,
       correctCount,
       questionDetails,
+      answers,
     });
 
     setSavedResult(resultRecord);

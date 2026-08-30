@@ -1,5 +1,6 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getHomepageAnnouncements, getAllCourses } from '../../services/storageService';
+import { getHomepageAnnouncements, getAllCourses, syncAnnouncementsFromBackend } from '../../services/storageService';
 import Badge from '../../components/Badge/Badge';
 import Icon from '../../components/Icon/Icon';
 
@@ -8,9 +9,19 @@ import Icon from '../../components/Icon/Icon';
  * institutional announcements, achievements, and newly added learning courses on the homepage.
  */
 export default function HomeAnnouncementsSection() {
-  const announcements = getHomepageAnnouncements();
+  const [announcements, setAnnouncements] = useState(() => getHomepageAnnouncements());
   const allCourses = getAllCourses();
   const recentCourses = allCourses.slice(0, 3);
+
+  useEffect(() => {
+    const sync = async () => {
+      const updated = await syncAnnouncementsFromBackend();
+      if (Array.isArray(updated) && updated.length > 0) {
+        setAnnouncements(updated);
+      }
+    };
+    sync();
+  }, []);
 
   return (
     <section

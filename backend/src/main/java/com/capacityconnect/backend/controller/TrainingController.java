@@ -46,6 +46,12 @@ public class TrainingController {
         return ResponseEntity.ok(ApiResponse.ok("Training workshop scheduled successfully", created));
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteTraining(@PathVariable Long id) {
+        trainingService.deleteTraining(id);
+        return ResponseEntity.ok(ApiResponse.ok("Training session deleted successfully", null));
+    }
+
     @PostMapping("/{id}/attend")
     public ResponseEntity<ApiResponse<TrainingSession>> registerAttendee(@PathVariable Long id) {
         TrainingSession updated = trainingService.registerAttendee(id);

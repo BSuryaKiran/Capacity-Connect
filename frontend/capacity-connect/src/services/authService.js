@@ -30,13 +30,13 @@ export async function loginUser({ email, password, role }) {
       };
     } else {
       const errData = await response.json().catch(() => ({}));
-      throw new Error(errData.message || 'Invalid credentials or role mismatch.');
+      // Return failure so caller can fallback to localStorage
+      return { success: false, error: errData.message || 'Invalid credentials or role mismatch.' };
     }
   } catch (error) {
-    console.warn('Backend API connection unavailable, using local session state:', error.message);
-    // Fallback to resolved local session state
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    return { success: true, role };
+    // Network/offline error — return null so caller falls through to localStorage
+    console.warn('Backend API offline (login), using localStorage fallback:', error.message);
+    return null;
   }
 }
 
@@ -56,11 +56,13 @@ export async function registerUser(registrationData) {
       return { success: true, user: data.user, token: data.token };
     } else {
       const errData = await response.json().catch(() => ({}));
-      throw new Error(errData.message || 'Registration failed.');
+      // Return failure (not throw) so caller can decide to use localStorage fallback
+      return { success: false, error: errData.message || 'Registration failed.' };
     }
   } catch (error) {
-    console.warn('Backend API offline, local registration fallback:', error.message);
-    throw error;
+    // Network/offline error — return null so caller falls through to localStorage
+    console.warn('Backend API offline (register), using localStorage fallback:', error.message);
+    return null;
   }
 }
 

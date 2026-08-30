@@ -29,4 +29,10 @@ public class AnnouncementController {
         Announcement published = announcementService.publishAnnouncement(request);
         return ResponseEntity.ok(ApiResponse.ok("Announcement published successfully", published));
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteAnnouncement(@PathVariable Long id) {
+        announcementService.deleteAnnouncement(id);
+        return ResponseEntity.ok(ApiResponse.ok("Announcement deleted successfully", null));
+    }
 }

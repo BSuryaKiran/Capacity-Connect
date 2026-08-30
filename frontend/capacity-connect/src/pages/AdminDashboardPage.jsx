@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   orgStats,
@@ -10,7 +10,12 @@ import {
   systemAuditLog as initialAuditLog,
 } from '../data/adminData';
 import { useUser } from '../context/UserContext';
-import { publishHomepageAnnouncement, getAllAssessmentResults } from '../services/storageService';
+import {
+  publishHomepageAnnouncement,
+  getAllAssessmentResults,
+  syncAssessmentResultsFromBackend,
+  syncAnnouncementsFromBackend,
+} from '../services/storageService';
 import { PageHeader, Button, Badge, ProgressBar, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
 import './AdminDashboardPage.css';
@@ -25,6 +30,11 @@ function AdminDashboardPage() {
   const [auditLogs, setAuditLogs]       = useState(initialAuditLog);
   const [quizResults, setQuizResults]   = useState(() => getAllAssessmentResults());
   const [selectedAdminResult, setSelectedAdminResult] = useState(null);
+
+  // Pull live data from backend on mount
+  useEffect(() => {
+    syncAssessmentResultsFromBackend().then((data) => { if (data?.length) setQuizResults(data); });
+  }, []);
   const [activeModal, setActiveModal]   = useState(null); // 'intervention' | 'broadcast' | 'report' | 'program'
   const [selectedGap, setSelectedGap]   = useState(null);
   const [selectedProgram, setSelectedProgram] = useState(null);
@@ -67,7 +77,7 @@ function AdminDashboardPage() {
     showToast(`Training intervention for ${interventionPlan.competency} successfully dispatched!`);
   };
 
-  const handleSendBroadcast = (e) => {
+  const handleSendBroadcast = async (e) => {
     e.preventDefault();
     if (!broadcastMsg.title.trim()) return;
     const newLog = {
@@ -79,12 +89,13 @@ function AdminDashboardPage() {
       type: 'training',
     };
     setAuditLogs([newLog, ...auditLogs]);
-    publishHomepageAnnouncement({
+    await publishHomepageAnnouncement({
       title: broadcastMsg.title,
       content: broadcastMsg.title,
       priority: broadcastMsg.severity === 'Critical Action Required' ? 'High' : 'Medium',
       author: `${user?.name || 'Administrator'} (Admin)`,
     });
+    await syncAnnouncementsFromBackend();
     setActiveModal(null);
     setBroadcastMsg({ title: '', severity: 'Notice', target: 'All Departments (14)' });
     showToast('Notification published live to portal Homepage and broadcasted!');

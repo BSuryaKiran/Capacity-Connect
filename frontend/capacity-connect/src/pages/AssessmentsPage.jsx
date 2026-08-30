@@ -1,7 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
-import { getAllAssessments, getLearnerAssessmentResults } from '../services/storageService';
+import {
+  getAllAssessments,
+  getLearnerAssessments,
+  getLearnerAssessmentResults,
+  syncAssessmentsFromBackend,
+  syncAssessmentResultsFromBackend,
+} from '../services/storageService';
 import { PageHeader, Button, Badge, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
 import './AssessmentsPage.css';
@@ -76,15 +82,39 @@ function AssessmentsPage() {
   const [activeTab, setActiveTab] = useState('available'); // 'available' | 'results'
   const [selectedResult, setSelectedResult] = useState(null);
 
-  const allAssessments = getAllAssessments();
-  const myResults = getLearnerAssessmentResults(user?.email);
+  const [assessments, setAssessments] = useState(() => getLearnerAssessments(user));
+  const [myResults, setMyResults]     = useState(() => getLearnerAssessmentResults(user?.email));
 
-  // For custom newly created learners, show assessments created by trainers
-  const displayedAssessments = user?.isCustom
-    ? allAssessments.filter((a) => a.isTrainerAdded)
-    : allAssessments;
+  useEffect(() => {
+    const loadData = async () => {
+      await syncAssessmentsFromBackend();
+      setAssessments(getLearnerAssessments(user));
+      await syncAssessmentResultsFromBackend(user?.email);
+      setMyResults(getLearnerAssessmentResults(user?.email));
+    };
+    loadData();
+  }, [user]);
 
-  const available  = displayedAssessments.filter((a) => a.status === 'available');
+  // For custom newly created learners, show assessments created by trainers;
+  // Merge user quiz results into status & score per assessment
+  const rawList = user?.isCustom
+    ? assessments.filter((a) => a.isTrainerAdded)
+    : (assessments.length > 0 ? assessments : getAllAssessments());
+
+  const displayedAssessments = rawList.map((a) => {
+    const userResult = myResults.find((r) => String(r.assessmentId) === String(a.id));
+    if (userResult) {
+      return {
+        ...a,
+        status: 'completed',
+        score: userResult.score,
+        passed: userResult.passed,
+      };
+    }
+    return a;
+  });
+
+  const available  = displayedAssessments.filter((a) => a.status !== 'completed');
   const completed  = displayedAssessments.filter((a) => a.status === 'completed');
   const avgScore   = myResults.length
     ? Math.round(myResults.reduce((s, a) => s + a.score, 0) / myResults.length)

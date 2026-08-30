@@ -12,6 +12,36 @@
 import { mockStats, mockOverallProgress, mockContinueCourses, mockUpcomingTrainings } from '../data/dashboardData';
 import { trainerCourses as initialTrainerCourses, upcomingTrainingSessions as initialTrainerSessions } from '../data/trainerData';
 import { assessments as initialAssessments, assessmentQuestions } from '../data/assessmentData';
+import {
+  apiGetAllCourses,
+  apiCreateCourse,
+  apiEnrollInCourse,
+  apiGetAllTrainings,
+  apiCreateTraining,
+  apiRegisterForTraining,
+  apiGetAllAssessments,
+  apiGetAssessmentById,
+  apiCreateAssessment,
+  apiSubmitAssessment,
+  apiGetAssessmentResults,
+  apiRegisterUser,
+  apiGetAllUsers,
+  apiApproveUser,
+  apiUpdateUserRole,
+  apiGetAnnouncements,
+  apiPublishAnnouncement,
+  apiGetLibraryResources,
+  apiAddLibraryResource,
+  apiSubmitFeedback,
+  apiGetAllFeedback,
+  apiGetFeedbackForCourse,
+  apiDeleteCourse,
+  apiDeleteTraining,
+  apiDeleteAssessment,
+  apiDeleteAnnouncement,
+  apiDeleteLibraryResource,
+  apiDeleteUser,
+} from './apiService';
 
 const USERS_KEY       = 'cc_users';
 const CURRENT_USER_KEY = 'cc_current_user';
@@ -297,7 +327,7 @@ export function getUsers() {
 /**
  * Register a new custom user (Learner/Trainee or Trainer only — Admin cannot sign up)
  */
-export function registerUser({ name, email, password, role, department, qualifications, workExperience, interests }) {
+export async function registerUser({ name, email, password, role, department, qualifications, workExperience, interests }) {
   initStorage();
   const normalizedEmail = (email || '').trim().toLowerCase();
   const normalizedRole  = (role || 'learner').toLowerCase();
@@ -348,6 +378,22 @@ export function registerUser({ name, email, password, role, department, qualific
     isCustom: true,
     createdAt: new Date().toISOString(),
   });
+
+  // Backend API sync
+  try {
+    await apiRegisterUser({
+      name: name.trim(),
+      email: normalizedEmail,
+      password: password,
+      role: isTrainer ? 'Trainer' : 'Learner',
+      department: department ? department.trim() : 'Public Administration',
+      qualifications,
+      workExperience,
+      interests,
+    });
+  } catch (err) {
+    console.warn('[registerUser] Backend error, stored locally:', err);
+  }
 
   const updatedUsers = [newUser, ...existingUsers];
   writeJson(USERS_KEY, updatedUsers);
@@ -434,7 +480,7 @@ export function getAllCourses() {
 /**
  * Add a new course created by a trainer with complete info & named modules
  */
-export function addCourse(courseData, trainerUser) {
+export async function addCourse(courseData, trainerUser) {
   initStorage();
   const all = getAllCourses();
 
@@ -477,6 +523,17 @@ export function addCourse(courseData, trainerUser) {
     createdAt: new Date().toISOString(),
     isTrainerAdded: true,
   };
+
+  try {
+    const apiCourse = await apiCreateCourse(courseData, trainerUser?.email);
+    if (apiCourse) {
+      const merged = { ...newCourse, ...apiCourse, isTrainerAdded: true };
+      writeJson(COURSES_KEY, [merged, ...all]);
+      return merged;
+    }
+  } catch (err) {
+    console.warn('[addCourse] Backend error, using local storage:', err);
+  }
 
   const updated = [newCourse, ...all];
   writeJson(COURSES_KEY, updated);
@@ -562,7 +619,7 @@ export function getAllTrainings() {
   return readJson(TRAININGS_KEY, initialTrainerSessions);
 }
 
-export function addTraining(sessionData, trainerUser) {
+export async function addTraining(sessionData, trainerUser) {
   initStorage();
   const all = getAllTrainings();
 
@@ -584,6 +641,17 @@ export function addTraining(sessionData, trainerUser) {
     isTrainerAdded: true,
     createdAt: new Date().toISOString(),
   };
+
+  try {
+    const apiSession = await apiCreateTraining(sessionData, trainerUser?.email);
+    if (apiSession) {
+      const merged = { ...newSession, ...apiSession, isTrainerAdded: true };
+      writeJson(TRAININGS_KEY, [merged, ...all]);
+      return merged;
+    }
+  } catch (err) {
+    console.warn('[addTraining] Backend error, using local storage:', err);
+  }
 
   const updated = [newSession, ...all];
   writeJson(TRAININGS_KEY, updated);
@@ -619,13 +687,13 @@ export function getAllAssessments() {
 
 export function getAssessmentById(id) {
   const all = getAllAssessments();
-  const found = all.find((a) => a.id === id);
+  const found = all.find((a) => String(a.id) === String(id));
   if (!found) return null;
 
   // Retrieve and normalize question set
   const rawQuestions = (found.questions && found.questions.length > 0)
     ? found.questions
-    : (assessmentQuestions[id] || []);
+    : (assessmentQuestions[id] || assessmentQuestions[String(id)] || []);
 
   const normalizedQuestions = rawQuestions.map((q, idx) => {
     const isMulti = q.type === 'multiple' || (Array.isArray(q.correctIndices) && q.correctIndices.length > 1);
@@ -650,7 +718,7 @@ export function getAssessmentById(id) {
   };
 }
 
-export function addAssessment(assessmentData, trainerUser) {
+export async function addAssessment(assessmentData, trainerUser) {
   initStorage();
   const all = getAllAssessments();
 
@@ -692,6 +760,22 @@ export function addAssessment(assessmentData, trainerUser) {
     createdAt: new Date().toISOString(),
   };
 
+  // Try backend API first
+  try {
+    const apiAsmnt = await apiCreateAssessment({
+      ...assessmentData,
+      questions: customQuestions,
+    }, trainerUser?.email);
+    if (apiAsmnt) {
+      const merged = { ...newAssessment, ...apiAsmnt, isTrainerAdded: true };
+      if (!merged.questions || merged.questions.length === 0) {
+        merged.questions = customQuestions;
+      }
+      writeJson(ASSESSMENTS_KEY, [merged, ...all]);
+      return merged;
+    }
+  } catch (_) { /* fall through */ }
+
   const updated = [newAssessment, ...all];
   writeJson(ASSESSMENTS_KEY, updated);
   return newAssessment;
@@ -729,7 +813,7 @@ export function getTrainerAssessmentResults(trainerUser) {
   );
 }
 
-export function saveAssessmentResult(resultData) {
+export async function saveAssessmentResult(resultData) {
   initStorage();
   const all = getAllAssessmentResults();
   const score = Number(resultData.score) || 0;
@@ -754,13 +838,32 @@ export function saveAssessmentResult(resultData) {
     questionDetails: resultData.questionDetails || [],
   };
 
+  // Try backend API
+  try {
+    await apiSubmitAssessment({
+      assessmentId: resultData.assessmentId,
+      assessmentTitle: resultData.assessmentTitle,
+      course: resultData.course || 'Public Service Skills',
+      learnerEmail: resultData.learnerEmail,
+      learnerName: resultData.learnerName,
+      trainerName: resultData.trainerName,
+      trainerEmail: resultData.trainerEmail,
+      score,
+      passingScore,
+      passed,
+      totalQuestions: Number(resultData.totalQuestions) || 1,
+      correctCount: Number(resultData.correctCount) || 0,
+      answers: resultData.answers || {},
+    });
+  } catch (_) { /* offline fallback */ }
+
   const updatedResults = [newResult, ...all];
   writeJson(RESULTS_KEY, updatedResults);
 
   // Update status in assessments list
   const allAssessments = readJson(ASSESSMENTS_KEY, initialAssessments);
   const updatedAssessments = allAssessments.map((a) => {
-    if (a.id === resultData.assessmentId) {
+    if (String(a.id) === String(resultData.assessmentId)) {
       return { ...a, status: 'completed', score };
     }
     return a;
@@ -848,7 +951,7 @@ export function getAllFeedback() {
   return readJson(FEEDBACK_KEY, []);
 }
 
-export function submitCourseFeedback({ courseId, courseTitle, learnerName, rating, feedbackText, contentRelevance }) {
+export async function submitCourseFeedback({ courseId, courseTitle, learnerName, rating, feedbackText, contentRelevance }) {
   initStorage();
   const all = getAllFeedback();
   const newFeedback = {
@@ -858,9 +961,21 @@ export function submitCourseFeedback({ courseId, courseTitle, learnerName, ratin
     learnerName: learnerName || 'Anonymous Trainee',
     rating: Number(rating) || 5,
     contentRelevance: contentRelevance || 'Extremely Relevant',
-    feedbackText: feedbackText.trim(),
+    feedbackText: (feedbackText || '').trim(),
     submittedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
   };
+
+  try {
+    const apiFb = await apiSubmitFeedback({ courseId, courseTitle, learnerName, rating, feedbackText, contentRelevance });
+    if (apiFb) {
+      const merged = { ...newFeedback, ...apiFb };
+      writeJson(FEEDBACK_KEY, [merged, ...all]);
+      return merged;
+    }
+  } catch (err) {
+    console.warn('[submitCourseFeedback] Backend error, using local storage:', err);
+  }
+
   writeJson(FEEDBACK_KEY, [newFeedback, ...all]);
   return newFeedback;
 }
@@ -876,7 +991,7 @@ export function getTrainerLibrary() {
   return readJson(LIBRARY_KEY, INITIAL_LIBRARY_RESOURCES);
 }
 
-export function addTrainerLibraryResource(resourceData, trainerUser) {
+export async function addTrainerLibraryResource(resourceData, trainerUser) {
   initStorage();
   const all = getTrainerLibrary();
   const newResource = {
@@ -890,6 +1005,18 @@ export function addTrainerLibraryResource(resourceData, trainerUser) {
     url: resourceData.url || 'https://capacityconnect.gov.in/resources/sample.pdf',
     description: (resourceData.description || '').trim() || 'Instructional material uploaded by course trainer for trainee reference.',
   };
+
+  try {
+    const apiRes = await apiAddLibraryResource(resourceData, trainerUser?.email);
+    if (apiRes) {
+      const merged = { ...newResource, ...apiRes };
+      writeJson(LIBRARY_KEY, [merged, ...all]);
+      return merged;
+    }
+  } catch (err) {
+    console.warn('[addTrainerLibraryResource] Backend error, using local storage:', err);
+  }
+
   writeJson(LIBRARY_KEY, [newResource, ...all]);
   return newResource;
 }
@@ -900,17 +1027,28 @@ export function getHomepageAnnouncements() {
   return readJson(HOMEPAGE_ANNOUNCEMENTS_KEY, INITIAL_HOMEPAGE_ANNOUNCEMENTS);
 }
 
-export function publishHomepageAnnouncement({ title, content, priority, author }) {
+export async function publishHomepageAnnouncement({ title, content, priority, author }) {
   initStorage();
   const all = getHomepageAnnouncements();
   const newAnn = {
     id: `ann-${Date.now()}`,
     title: title.trim(),
-    content: content.trim(),
+    content: (content || title).trim(),
     priority: priority || 'Medium',
     date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
     author: author || 'Platform Administrator',
   };
+
+  // Try backend API first
+  try {
+    const apiAnn = await apiPublishAnnouncement({ title, content: content || title, priority, author });
+    if (apiAnn) {
+      const merged = { ...newAnn, ...apiAnn };
+      writeJson(HOMEPAGE_ANNOUNCEMENTS_KEY, [merged, ...all]);
+      return merged;
+    }
+  } catch (_) { /* fall through */ }
+
   writeJson(HOMEPAGE_ANNOUNCEMENTS_KEY, [newAnn, ...all]);
   return newAnn;
 }
@@ -973,5 +1111,134 @@ export function getSuitableTrainersForCompetency(competencyName) {
            (competencyName || '').toLowerCase().includes(m.subject.toLowerCase())
   );
   return match ? match.trainers : TRAINER_COMPETENCY_MAPPING[0].trainers;
+}
+
+// ── DELETE Operations (Backend-first + localStorage cleanup) ──────
+
+export async function deleteCourse(courseId) {
+  try { await apiDeleteCourse(courseId); } catch (_) { /* offline fallback */ }
+  const courses = getAllCourses();
+  writeJson(COURSES_KEY, courses.filter((c) => String(c.id) !== String(courseId)));
+}
+
+export async function deleteTraining(trainingId) {
+  try { await apiDeleteTraining(trainingId); } catch (_) { /* offline fallback */ }
+  const trainings = getAllTrainings();
+  writeJson(TRAININGS_KEY, trainings.filter((t) => String(t.id) !== String(trainingId)));
+}
+
+export async function deleteAssessment(assessmentId) {
+  try { await apiDeleteAssessment(assessmentId); } catch (_) { /* offline fallback */ }
+  const all = readJson(ASSESSMENTS_KEY, initialAssessments);
+  writeJson(ASSESSMENTS_KEY, all.filter((a) => String(a.id) !== String(assessmentId)));
+}
+
+export async function deleteAnnouncement(announcementId) {
+  try { await apiDeleteAnnouncement(announcementId); } catch (_) { /* offline fallback */ }
+  const all = getHomepageAnnouncements();
+  writeJson(HOMEPAGE_ANNOUNCEMENTS_KEY, all.filter((a) => String(a.id) !== String(announcementId)));
+}
+
+export async function deleteLibraryResource(resourceId) {
+  try { await apiDeleteLibraryResource(resourceId); } catch (_) { /* offline fallback */ }
+  const all = getTrainerLibrary();
+  writeJson(LIBRARY_KEY, all.filter((r) => String(r.id) !== String(resourceId)));
+}
+
+// ── Backend-first SYNC helpers (call on component mount) ─────────
+// Each syncs the localStorage cache with live MySQL data.
+
+export async function syncCoursesFromBackend() {
+  try {
+    const data = await apiGetAllCourses();
+    if (Array.isArray(data) && data.length > 0) {
+      writeJson(COURSES_KEY, data.map((c) => ({ ...c, isTrainerAdded: true })));
+      return data;
+    }
+  } catch (_) { /* offline */ }
+  return getAllCourses();
+}
+
+export async function syncTrainingsFromBackend() {
+  try {
+    const data = await apiGetAllTrainings();
+    if (Array.isArray(data) && data.length > 0) {
+      writeJson(TRAININGS_KEY, data.map((t) => ({ ...t, isTrainerAdded: true })));
+      return data;
+    }
+  } catch (_) { /* offline */ }
+  return getAllTrainings();
+}
+
+export async function syncAssessmentsFromBackend() {
+  try {
+    const data = await apiGetAllAssessments();
+    if (Array.isArray(data) && data.length > 0) {
+      const existing = readJson(ASSESSMENTS_KEY, initialAssessments);
+      const existingMap = new Map(existing.map((a) => [String(a.id), a]));
+      
+      const mergedBackend = data.map((a) => {
+        const localMatch = existingMap.get(String(a.id));
+        return {
+          ...localMatch,
+          ...a,
+          isTrainerAdded: true,
+          questions: (a.questions && a.questions.length > 0) ? a.questions : (localMatch?.questions || []),
+        };
+      });
+
+      const backendIds = new Set(data.map((a) => String(a.id)));
+      const localOnly = existing.filter((a) => !backendIds.has(String(a.id)));
+      const finalAssessments = [...mergedBackend, ...localOnly];
+      
+      writeJson(ASSESSMENTS_KEY, finalAssessments);
+      return finalAssessments;
+    }
+  } catch (_) { /* offline */ }
+  return getAllAssessments();
+}
+
+export async function syncAnnouncementsFromBackend() {
+  try {
+    const data = await apiGetAnnouncements();
+    if (Array.isArray(data) && data.length > 0) {
+      writeJson(HOMEPAGE_ANNOUNCEMENTS_KEY, data);
+      return data;
+    }
+  } catch (_) { /* offline */ }
+  return getHomepageAnnouncements();
+}
+
+export async function syncLibraryFromBackend() {
+  try {
+    const data = await apiGetLibraryResources();
+    if (Array.isArray(data) && data.length > 0) {
+      writeJson(LIBRARY_KEY, data);
+      return data;
+    }
+  } catch (_) { /* offline */ }
+  return getTrainerLibrary();
+}
+
+export async function syncFeedbackFromBackend() {
+  try {
+    const data = await apiGetAllFeedback();
+    if (Array.isArray(data) && data.length > 0) {
+      writeJson(FEEDBACK_KEY, data);
+      return data;
+    }
+  } catch (_) { /* offline */ }
+  return getAllFeedback();
+}
+
+export async function syncAssessmentResultsFromBackend(learnerEmail, trainerEmail) {
+  try {
+    const data = await apiGetAssessmentResults({ learnerEmail, trainerEmail });
+    if (Array.isArray(data) && data.length > 0) {
+      writeJson(RESULTS_KEY, data);
+      return data;
+    }
+  } catch (_) { /* offline */ }
+  return getAllAssessmentResults();
 }
 

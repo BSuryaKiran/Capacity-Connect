@@ -76,6 +76,10 @@ public class CourseService {
         return courseRepository.save(course);
     }
 
+    public void deleteCourse(Long id) {
+        courseRepository.deleteById(id);
+    }
+
     public CourseFeedback submitFeedback(FeedbackRequest request) {
         String today = LocalDate.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy"));
         CourseFeedback feedback = new CourseFeedback(

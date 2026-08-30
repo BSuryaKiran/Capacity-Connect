@@ -63,36 +63,58 @@ public class AssessmentService {
     }
 
     public AssessmentResult submitAssessment(AssessmentSubmitRequest request) {
-        Assessment assessment = getAssessmentById(request.getAssessmentId());
-        List<Question> questions = assessment.getQuestions();
-
-        int correctCount = 0;
-        int totalQuestions = questions != null ? questions.size() : 1;
-
-        Map<Long, List<Integer>> userAnswers = request.getAnswers();
-        if (questions != null && userAnswers != null) {
-            for (Question q : questions) {
-                List<Integer> selected = userAnswers.get(q.getId());
-                if (selected != null && selected.equals(q.getCorrectIndices())) {
-                    correctCount++;
-                }
-            }
+        Long numericId = request.getNumericAssessmentId();
+        Assessment assessment = null;
+        if (numericId != null) {
+            assessment = assessmentRepository.findById(numericId).orElse(null);
         }
 
-        int score = totalQuestions > 0 ? (int) Math.round(((double) correctCount / totalQuestions) * 100) : 100;
-        boolean passed = score >= assessment.getPassingScore();
+        String title = request.getAssessmentTitle() != null ? request.getAssessmentTitle()
+                : (assessment != null ? assessment.getTitle() : "Assessment Evaluation");
+        String course = request.getCourse() != null ? request.getCourse()
+                : (assessment != null ? assessment.getCourse() : "Core Skills");
+        String trainerName = request.getTrainerName() != null ? request.getTrainerName()
+                : (assessment != null ? assessment.getTrainerName() : "Course Instructor");
+        String trainerEmail = request.getTrainerEmail() != null ? request.getTrainerEmail()
+                : (assessment != null ? assessment.getTrainerEmail() : "trainer@capacityconnect.gov.in");
+
+        Integer passingScore = request.getPassingScore() != null ? request.getPassingScore()
+                : (assessment != null ? assessment.getPassingScore() : 70);
+
+        Integer score = request.getScore();
+        Integer totalQuestions = request.getTotalQuestions() != null ? request.getTotalQuestions() : 1;
+        Integer correctCount = request.getCorrectCount() != null ? request.getCorrectCount() : 0;
+
+        if (score == null && assessment != null && assessment.getQuestions() != null) {
+            List<Question> questions = assessment.getQuestions();
+            totalQuestions = questions.size();
+            correctCount = 0;
+            Map<Long, List<Integer>> userAnswers = request.getAnswers();
+            if (userAnswers != null) {
+                for (Question q : questions) {
+                    List<Integer> selected = userAnswers.get(q.getId());
+                    if (selected != null && selected.equals(q.getCorrectIndices())) {
+                        correctCount++;
+                    }
+                }
+            }
+            score = totalQuestions > 0 ? (int) Math.round(((double) correctCount / totalQuestions) * 100) : 100;
+        }
+
+        if (score == null) score = 0;
+        boolean passed = request.getPassed() != null ? request.getPassed() : (score >= passingScore);
 
         String today = LocalDate.now().format(DateTimeFormatter.ofPattern("MMM dd, yyyy"));
         AssessmentResult result = new AssessmentResult(
-                assessment.getId(),
-                assessment.getTitle(),
-                assessment.getCourse(),
+                numericId,
+                title,
+                course,
                 request.getLearnerName() != null ? request.getLearnerName() : "Alex Johnson",
                 request.getLearnerEmail() != null ? request.getLearnerEmail() : "learner@capacityconnect.gov.in",
-                assessment.getTrainerName(),
-                assessment.getTrainerEmail(),
+                trainerName,
+                trainerEmail,
                 score,
-                assessment.getPassingScore(),
+                passingScore,
                 passed,
                 totalQuestions,
                 correctCount,
@@ -112,5 +134,9 @@ public class AssessmentService {
 
     public List<AssessmentResult> getResultsForTrainer(String email) {
         return resultRepository.findByTrainerEmailIgnoreCase(email);
+    }
+
+    public void deleteAssessment(Long id) {
+        assessmentRepository.deleteById(id);
     }
 }

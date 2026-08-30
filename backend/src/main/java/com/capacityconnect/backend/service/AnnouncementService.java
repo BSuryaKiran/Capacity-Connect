@@ -24,13 +24,18 @@ public class AnnouncementService {
 
     public Announcement publishAnnouncement(AnnouncementRequest request) {
         String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM dd, yyyy"));
-        Announcement announcement = new Announcement(
-                request.getTitle().trim(),
-                request.getContent().trim(),
-                request.getPriority() != null ? request.getPriority() : "Medium",
-                dateStr,
-                request.getAuthor() != null ? request.getAuthor() : "Platform Administrator"
-        );
+        String title = request.getTitle() != null && !request.getTitle().trim().isEmpty()
+                ? request.getTitle().trim() : "Portal Announcement";
+        String content = request.getContent() != null && !request.getContent().trim().isEmpty()
+                ? request.getContent().trim() : title;
+        String priority = request.getPriority() != null ? request.getPriority() : "Medium";
+        String author = request.getAuthor() != null ? request.getAuthor() : "Platform Administrator";
+
+        Announcement announcement = new Announcement(title, content, priority, dateStr, author);
         return announcementRepository.save(announcement);
+    }
+
+    public void deleteAnnouncement(Long id) {
+        announcementRepository.deleteById(id);
     }
 }

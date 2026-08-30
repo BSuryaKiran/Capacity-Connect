@@ -46,6 +46,12 @@ public class CourseController {
         return ResponseEntity.ok(ApiResponse.ok("Course created successfully", created));
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteCourse(@PathVariable Long id) {
+        courseService.deleteCourse(id);
+        return ResponseEntity.ok(ApiResponse.ok("Course deleted successfully", null));
+    }
+
     @PostMapping("/{id}/enroll")
     public ResponseEntity<ApiResponse<Course>> enrollLearner(@PathVariable Long id) {
         Course updated = courseService.enrollLearner(id);

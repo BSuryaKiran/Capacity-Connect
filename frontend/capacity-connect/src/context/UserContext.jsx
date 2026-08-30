@@ -8,6 +8,10 @@ import {
   authenticateUser as storageAuthenticateUser,
   DEMO_CREDENTIALS,
 } from '../services/storageService';
+import {
+  loginUser as apiLoginUser,
+  registerUser as apiRegisterUser,
+} from '../services/authService';
 
 const UserContext = createContext();
 
@@ -91,6 +95,24 @@ export function UserProvider({ children }) {
    * Log in with custom or demo credentials via storageService
    */
   const loginWithCredentials = async ({ email, password, role }) => {
+    // 1. Try backend API first
+    try {
+      const apiResult = await apiLoginUser({ email, password, role });
+      if (apiResult.success && apiResult.user) {
+        // Backend returned a real user — merge into local session
+        const normalized = { ...apiResult.user, isCustom: true, isDemo: false };
+        setUser(normalized);
+        setCurrentSessionUser(normalized);
+        const key = (normalized.role || 'learner').toLowerCase();
+        if (key === 'trainer') return '/trainer';
+        if (key === 'admin') return '/admin';
+        return '/dashboard';
+      }
+    } catch (_) {
+      // Backend offline — fall through to localStorage
+    }
+
+    // 2. Fallback: localStorage (demo credentials + previously registered users)
     const result = storageAuthenticateUser({ email, password, role });
     if (!result.success) {
       throw new Error(result.error || 'Authentication failed');
@@ -106,7 +128,25 @@ export function UserProvider({ children }) {
    * Register a new account (Learner or Trainer only — Admin excluded)
    */
   const registerNewAccount = async ({ name, email, password, role, department }) => {
-    const registeredUser = storageRegisterUser({ name, email, password, role, department });
+    // 1. Try to register on the backend API
+    try {
+      const apiResult = await apiRegisterUser({ name, email, password, role, department });
+      if (apiResult.success && apiResult.user) {
+        // Successfully saved to MySQL — also save locally for offline use
+        const normalized = { ...apiResult.user, isCustom: true, isDemo: false };
+        await storageRegisterUser({ name, email, password, role, department });
+        setUser(normalized);
+        setCurrentSessionUser(normalized);
+        const key = (normalized.role || 'learner').toLowerCase();
+        if (key === 'trainer') return '/trainer';
+        return '/dashboard';
+      }
+    } catch (_) {
+      // Backend offline — fall through to localStorage-only registration
+    }
+
+    // 2. Fallback: localStorage only (backend is down)
+    const registeredUser = await storageRegisterUser({ name, email, password, role, department });
     setUser(registeredUser);
     const key = (registeredUser.role || 'learner').toLowerCase();
     if (key === 'trainer') return '/trainer';

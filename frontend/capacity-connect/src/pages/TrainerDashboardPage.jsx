@@ -18,6 +18,16 @@ import {
   getAllTrainings,
   addTrainerLibraryResource,
   getTrainerAssessmentResults,
+  deleteCourse,
+  deleteTraining,
+  deleteAssessment,
+  publishHomepageAnnouncement,
+  getHomepageAnnouncements,
+  syncCoursesFromBackend,
+  syncTrainingsFromBackend,
+  syncAssessmentsFromBackend,
+  syncAssessmentResultsFromBackend,
+  syncAnnouncementsFromBackend,
 } from '../services/storageService';
 import { PageHeader, Button, Badge, ProgressBar, Modal } from '../components';
 import Icon from '../components/Icon/Icon';
@@ -32,13 +42,23 @@ function TrainerDashboardPage() {
   const [learners, setLearners]         = useState(initialLearners);
   const [submissions, setSubmissions]   = useState(initialSubmissions);
   const [quizResults, setQuizResults]   = useState(() => getTrainerAssessmentResults(user));
-  const [announcements, setAnnouncements] = useState(initialAnnouncements);
+  const [announcements, setAnnouncements] = useState(() => getHomepageAnnouncements());
 
-  // Sync on user change
+  // Sync on user change — also pull from backend
   useEffect(() => {
-    setCourses(getTrainerCourses(user));
-    setSessions(getAllTrainings());
-    setQuizResults(getTrainerAssessmentResults(user));
+    const sync = async () => {
+      const updatedCourses = await syncCoursesFromBackend();
+      setCourses(updatedCourses.filter((c) => !user?.isCustom || c.isTrainerAdded));
+      const updatedSessions = await syncTrainingsFromBackend();
+      setSessions(updatedSessions);
+      const updatedResults = await syncAssessmentResultsFromBackend(undefined, user?.email);
+      setQuizResults(updatedResults);
+      const updatedAnnouncements = await syncAnnouncementsFromBackend();
+      if (Array.isArray(updatedAnnouncements) && updatedAnnouncements.length > 0) {
+        setAnnouncements(updatedAnnouncements);
+      }
+    };
+    sync();
   }, [user]);
 
   // ── Filters & Search ──
@@ -126,10 +146,10 @@ function TrainerDashboardPage() {
     description: '',
   });
 
-  const handleUploadResource = (e) => {
+  const handleUploadResource = async (e) => {
     e.preventDefault();
     if (!newResource.title.trim()) return;
-    addTrainerLibraryResource(newResource, user);
+    await addTrainerLibraryResource(newResource, user);
     setActiveModal(null);
     setNewResource({
       title: '',
@@ -140,6 +160,27 @@ function TrainerDashboardPage() {
       description: '',
     });
     showToast(`"${newResource.title}" uploaded to Trainee Resource Library!`);
+  };
+
+  const handleCreateAnnouncement = async (e) => {
+    e.preventDefault();
+    if (!newAnnouncement.title.trim()) return;
+
+    await publishHomepageAnnouncement({
+      title: newAnnouncement.title,
+      content: newAnnouncement.title,
+      priority: 'Medium',
+      author: `${user?.name || 'Dr. Sarah Williams'} (Trainer)`,
+    });
+
+    setActiveModal(null);
+    setNewAnnouncement({ title: '', recipients: 'All Enrolled Learners' });
+    showToast('Announcement broadcasted live to backend and portal homepage!');
+
+    const updated = await syncAnnouncementsFromBackend();
+    if (Array.isArray(updated) && updated.length > 0) {
+      setAnnouncements(updated);
+    }
   };
 
   // ── Module Setup Handlers for Course Creation ──
@@ -227,11 +268,11 @@ function TrainerDashboardPage() {
   }, [learners, learnerFilter, learnerSearch]);
 
   // ── Handlers ──
-  const handleCreateCourse = (e) => {
+  const handleCreateCourse = async (e) => {
     e.preventDefault();
     if (!newCourse.title.trim()) return;
-    const created = addCourse(newCourse, user);
-    setCourses([created, ...courses]);
+    const created = await addCourse(newCourse, user);
+    setCourses((prev) => [created, ...prev]);
     setActiveModal(null);
     setNewCourse({
       title: '',
@@ -247,17 +288,29 @@ function TrainerDashboardPage() {
         { id: `mod-${Date.now()}-2`, title: 'Module 2: Practical Implementation & Strategy', duration: '3.0 hrs', topics: 'Case studies and execution.' },
       ],
     });
-    showToast(`Course "${created.title}" with ${created.modules.length} custom modules successfully published to learners!`);
+    showToast(`Course "${created.title}" with ${created.modules?.length ?? created.modulesCount ?? 0} custom modules successfully published to learners!`);
   };
 
-  const handleScheduleSession = (e) => {
+  const handleDeleteCourse = async (courseId, courseTitle) => {
+    await deleteCourse(courseId);
+    setCourses((prev) => prev.filter((c) => String(c.id) !== String(courseId)));
+    showToast(`Course "${courseTitle}" removed from the system.`);
+  };
+
+  const handleScheduleSession = async (e) => {
     e.preventDefault();
     if (!newSession.title.trim() || !newSession.date) return;
-    const created = addTraining(newSession, user);
-    setSessions([created, ...sessions]);
+    const created = await addTraining(newSession, user);
+    setSessions((prev) => [created, ...prev]);
     setActiveModal(null);
     setNewSession({ title: '', date: '', time: '10:00 AM - 12:00 PM', mode: 'Online (MS Teams)', maxParticipants: 30, location: 'Virtual Room 1' });
     showToast(`Session "${created.title}" scheduled and reflected in learners' calendar!`);
+  };
+
+  const handleDeleteSession = async (sessionId, sessionTitle) => {
+    await deleteTraining(sessionId);
+    setSessions((prev) => prev.filter((s) => String(s.id) !== String(sessionId)));
+    showToast(`Session "${sessionTitle}" removed.`);
   };
 
   // ── Quiz Question & Option Builder Handlers ──
@@ -359,10 +412,10 @@ function TrainerDashboardPage() {
     });
   };
 
-  const handleCreateAssessment = (e) => {
+  const handleCreateAssessment = async (e) => {
     e.preventDefault();
     if (!newAssessment.title.trim()) return;
-    const created = addAssessment(newAssessment, user);
+    const created = await addAssessment(newAssessment, user);
     setActiveModal(null);
     setNewAssessment({
       title: '',
@@ -385,19 +438,9 @@ function TrainerDashboardPage() {
     showToast(`Assessment "${created.title}" with ${created.questionsCount} custom questions published for learners!`);
   };
 
-  const handleCreateAnnouncement = (e) => {
-    e.preventDefault();
-    if (!newAnnouncement.title.trim()) return;
-    const item = {
-      id: `tan-${Date.now()}`,
-      title: newAnnouncement.title,
-      date: 'Just now',
-      recipients: newAnnouncement.recipients,
-    };
-    setAnnouncements([item, ...announcements]);
-    setActiveModal(null);
-    setNewAnnouncement({ title: '', recipients: 'All Enrolled Learners' });
-    showToast(`Announcement broadcasted to ${item.recipients}!`);
+  const handleDeleteAssessment = async (assessmentId, assessmentTitle) => {
+    await deleteAssessment(assessmentId);
+    showToast(`Assessment "${assessmentTitle}" removed.`);
   };
 
   const handleGradeSubmission = (e) => {
@@ -671,6 +714,14 @@ function TrainerDashboardPage() {
                     onClick={() => showToast(`Launching ${s.mode.includes('Online') ? 'virtual room' : 'session details'} for "${s.title}"`)}
                   >
                     {s.mode.includes('Online') ? '🎥 Launch Room' : 'Check In'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    style={{ color: 'var(--color-danger)' }}
+                    onClick={() => handleDeleteSession(s.id, s.title)}
+                  >
+                    🗑
                   </Button>
                 </div>
               </div>

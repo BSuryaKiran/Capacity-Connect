@@ -46,4 +46,8 @@ public class TrainingService {
         session.setParticipants((session.getParticipants() != null ? session.getParticipants() : 0) + 1);
         return trainingRepository.save(session);
     }
+
+    public void deleteTraining(Long id) {
+        trainingRepository.deleteById(id);
+    }
 }

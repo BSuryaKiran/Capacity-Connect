@@ -41,4 +41,10 @@ public class UserController {
         User updated = userService.updateUserRole(id, role);
         return ResponseEntity.ok(ApiResponse.ok("User role updated to " + role, updated));
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
+        userService.deleteUser(id);
+        return ResponseEntity.ok(ApiResponse.ok("User deleted successfully", null));
+    }
 }

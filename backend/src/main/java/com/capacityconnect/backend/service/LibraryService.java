@@ -34,4 +34,8 @@ public class LibraryService {
         );
         return libraryRepository.save(resource);
     }
+
+    public void deleteResource(Long id) {
+        libraryRepository.deleteById(id);
+    }
 }
